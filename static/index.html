@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ShopBot</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0f0f11;
+            --surface: #1a1a1f;
+            --border: #2a2a32;
+            --accent: #7c6dfa;
+            --accent-dim: #3d3580;
+            --text: #e8e8f0;
+            --muted: #6b6b80;
+            --user-bg: #7c6dfa;
+            --bot-bg: #1f1f27;
+            --dot: #7c6dfa;
+            --radius: 16px;
+        }
+
+        html,
+        body {
+            height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        /* ── Layout ── */
+        .shell {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            max-width: 780px;
+            margin: 0 auto;
+        }
+
+        /* ── Header ── */
+        header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 18px 24px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .logo-mark {
+            width: 36px;
+            height: 36px;
+            background: var(--accent);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .logo-mark svg {
+            width: 20px;
+            height: 20px;
+            fill: #fff;
+        }
+
+        .header-text h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .header-text p {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 1px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #4ade80;
+            border-radius: 50%;
+            margin-left: auto;
+            box-shadow: 0 0 6px #4ade8099;
+        }
+
+        /* ── Messages ── */
+        #messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            scroll-behavior: smooth;
+        }
+
+        #messages::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        #messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        #messages::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        /* ── Bubble row ── */
+        .msg-row {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            animation: fadeUp 0.22s ease both;
+        }
+
+        .msg-row.user {
+            flex-direction: row-reverse;
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .avatar.bot {
+            background: var(--accent-dim);
+            color: var(--accent);
+        }
+
+        .avatar.user {
+            background: #2a2a32;
+            color: var(--muted);
+        }
+
+        .bubble {
+            max-width: 68%;
+            padding: 11px 15px;
+            border-radius: var(--radius);
+            font-size: 14.5px;
+            line-height: 1.65;
+            word-break: break-word;
+        }
+
+        .msg-row.bot .bubble {
+            background: var(--bot-bg);
+            border: 1px solid var(--border);
+            border-bottom-left-radius: 4px;
+        }
+
+        .msg-row.user .bubble {
+            background: var(--user-bg);
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+
+        .bubble p+p {
+            margin-top: 6px;
+        }
+
+        /* product cards inside bot bubble */
+        .product-card {
+            margin-top: 10px;
+            padding: 10px 12px;
+            background: #13131a;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+        }
+
+        .product-card .pname {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600;
+            font-size: 13.5px;
+            color: var(--text);
+        }
+
+        .product-card .pmeta {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 3px;
+        }
+
+        .product-card .pprice {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--accent);
+            margin-top: 5px;
+        }
+
+        /* ── Typing indicator ── */
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 12px 15px;
+        }
+
+        .typing-indicator span {
+            width: 7px;
+            height: 7px;
+            background: var(--dot);
+            border-radius: 50%;
+            animation: bounce 1.2s infinite ease-in-out;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.18s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.36s;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            60%,
+            100% {
+                transform: translateY(0);
+                opacity: 0.5;
+            }
+
+            30% {
+                transform: translateY(-5px);
+                opacity: 1;
+            }
+        }
+
+        /* ── Welcome ── */
+        .welcome {
+            text-align: center;
+            padding: 40px 20px 10px;
+            animation: fadeUp 0.3s ease both;
+        }
+
+        .welcome h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-bottom: 8px;
+        }
+
+        .welcome p {
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .chip {
+            padding: 7px 14px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            font-size: 13px;
+            color: var(--text);
+            cursor: pointer;
+            transition: border-color 0.15s, background 0.15s;
+            white-space: nowrap;
+        }
+
+        .chip:hover {
+            border-color: var(--accent);
+            background: #1f1d30;
+        }
+
+        /* ── Input bar ── */
+        .input-bar {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            padding: 14px 20px 18px;
+            border-top: 1px solid var(--border);
+            background: var(--bg);
+        }
+
+        #user-input {
+            flex: 1;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 11px 15px;
+            color: var(--text);
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            resize: none;
+            max-height: 130px;
+            min-height: 44px;
+            overflow-y: auto;
+            line-height: 1.5;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+
+        #user-input:focus {
+            border-color: var(--accent);
+        }
+
+        #user-input::placeholder {
+            color: var(--muted);
+        }
+
+        #send-btn {
+            width: 44px;
+            height: 44px;
+            background: var(--accent);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: background 0.15s, transform 0.1s;
+        }
+
+        #send-btn:hover {
+            background: #9180ff;
+        }
+
+        #send-btn:active {
+            transform: scale(0.95);
+        }
+
+        #send-btn:disabled {
+            background: var(--border);
+            cursor: not-allowed;
+        }
+
+        #send-btn svg {
+            width: 18px;
+            height: 18px;
+            fill: #fff;
+        }
+
+        .char-hint {
+            font-size: 11px;
+            color: var(--muted);
+            text-align: right;
+            padding: 0 22px 4px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="shell">
+        <!-- Header -->
+        <header>
+            <div class="logo-mark">
+                <svg viewBox="0 0 24 24">
+                    <path
+                        d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-1 14H5l3.5-4.5 2.5 3 3.5-4.5L19 18zm0-10H5V6h14v2z" />
+                </svg>
+            </div>
+            <div class="header-text">
+                <h1>ShopBot</h1>
+                <p>Product search powered by RAG</p>
+            </div>
+            <div class="status-dot" title="Online"></div>
+        </header>
+
+        <!-- Messages -->
+        <div id="messages">
+            <div class="welcome">
+                <h2>Find your perfect product</h2>
+                <p>Ask me anything about products — price, category, ratings, or recommendations.</p>
+                <div class="chips">
+                    <span class="chip" onclick="sendChip(this)">Best rated laptops</span>
+                    <span class="chip" onclick="sendChip(this)">Headphones under ₹2000</span>
+                    <span class="chip" onclick="sendChip(this)">Compare phone brands</span>
+                    <span class="chip" onclick="sendChip(this)">Top selling products</span>
+                    <span class="chip" onclick="sendChip(this)">Wireless earbuds</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input -->
+        <div class="char-hint" id="char-hint"></div>
+        <div class="input-bar">
+            <textarea id="user-input" rows="1" placeholder="Ask about a product…" maxlength="500"></textarea>
+            <button id="send-btn" onclick="sendMessage()" title="Send">
+                <svg viewBox="0 0 24 24">
+                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const messagesEl = document.getElementById('messages');
+        const inputEl = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const charHint = document.getElementById('char-hint');
+
+        // ── Session init ──────────────────────────────────────────
+        let sessionId = null;
+
+        async function initSession() {
+            try {
+                const res = await fetch('/api/session', { method: 'POST' });
+                const data = await res.json();
+                sessionId = data.session_id;
+                console.log('[ShopBot] Session started:', sessionId);
+            } catch (err) {
+                console.error('[ShopBot] Failed to init session:', err);
+            }
+        }
+
+        initSession(); // call on page load
+
+        // ── Auto-resize textarea ──────────────────────────────────
+        inputEl.addEventListener('input', () => {
+            inputEl.style.height = 'auto';
+            inputEl.style.height = Math.min(inputEl.scrollHeight, 130) + 'px';
+            const len = inputEl.value.length;
+            charHint.textContent = len > 400 ? `${len}/500` : '';
+        });
+
+        inputEl.addEventListener('keydown', e => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        function sendChip(el) {
+            inputEl.value = el.textContent;
+            sendMessage();
+        }
+
+        // ── Core send ─────────────────────────────────────────────
+        async function sendMessage() {
+            const text = inputEl.value.trim();
+            if (!text) return;
+
+            // If session isn't ready yet, retry init
+            if (!sessionId) {
+                await initSession();
+                if (!sessionId) {
+                    appendMsg('bot', '⚠️ Could not connect to server. Is Flask running?');
+                    return;
+                }
+            }
+
+            appendMsg('user', text);
+            inputEl.value = '';
+            inputEl.style.height = 'auto';
+            charHint.textContent = '';
+            sendBtn.disabled = true;
+
+            const typingRow = appendTyping();
+
+            try {
+                const res = await fetch('/api/chat', {          // ✅ fixed endpoint
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        session_id: sessionId,                  // ✅ added session_id
+                        message: text
+                    })
+                });
+
+                if (!res.ok) throw new Error(`Server error ${res.status}`);
+                const data = await res.json();
+                typingRow.remove();
+                appendMsg('bot', data.answer ?? 'No response received.');  // ✅ fixed key
+            } catch (err) {
+                typingRow.remove();
+                appendMsg('bot', `⚠️ ${err.message || 'Could not reach the server.'}`);
+            } finally {
+                sendBtn.disabled = false;
+                inputEl.focus();
+            }
+        }
+
+        // ── Render bubble ─────────────────────────────────────────
+        function appendMsg(role, text) {
+            const welcome = messagesEl.querySelector('.welcome');
+            if (welcome) welcome.remove();
+
+            const row = document.createElement('div');
+            row.className = `msg-row ${role}`;
+
+            const av = document.createElement('div');
+            av.className = `avatar ${role}`;
+            av.textContent = role === 'bot' ? '🛍' : 'U';
+
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            bubble.innerHTML = formatText(text);
+
+            row.appendChild(av);
+            row.appendChild(bubble);
+            messagesEl.appendChild(row);
+            scrollBottom();
+            return row;
+        }
+
+        // ── Typing indicator ──────────────────────────────────────
+        function appendTyping() {
+            const row = document.createElement('div');
+            row.className = 'msg-row bot';
+
+            const av = document.createElement('div');
+            av.className = `avatar bot`;
+            av.textContent = '🛍';
+
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+
+            const dots = document.createElement('div');
+            dots.className = 'typing-indicator';
+            dots.innerHTML = '<span></span><span></span><span></span>';
+            bubble.appendChild(dots);
+
+            row.appendChild(av);
+            row.appendChild(bubble);
+            messagesEl.appendChild(row);
+            scrollBottom();
+            return row;
+        }
+
+        // ── Formatter ─────────────────────────────────────────────
+        function formatText(text) {
+            let s = text
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+            s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+            s = s.split(/\n{2,}/).map(p =>
+                `<p>${p.replace(/\n/g, '<br>')}</p>`
+            ).join('');
+            return s;
+        }
+
+        function scrollBottom() {
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+    </script>
+</body>
+
+</html>
