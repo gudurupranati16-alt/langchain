@@ -121,13 +121,20 @@ def ask(chain, question: str) -> dict:
     sources = []
     seen = set()
     for doc in result.get("source_documents", []):
-        name = doc.metadata.get("name", "Unknown")
-        if name not in seen:
-            seen.add(name)
+        product_id = doc.metadata.get("product_id", "")
+        if product_id and product_id not in seen:
+            seen.add(product_id)
             sources.append({
-                "name": name,
+                "product_id": product_id,
+                "name": doc.metadata.get("name", "Unknown"),
                 "category": doc.metadata.get("category", ""),
+                "subcategory": doc.metadata.get("subcategory", ""),
+                "brand": doc.metadata.get("brand", ""),
                 "price": doc.metadata.get("price", ""),
+                "rating": doc.metadata.get("rating", ""),
+                "reviews": doc.metadata.get("reviews", ""),
+                "stock": doc.metadata.get("stock", ""),
+                "description": doc.metadata.get("description", ""),
             })
 
     return {

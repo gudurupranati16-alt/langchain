@@ -3,10 +3,18 @@ from langchain.schema import Document
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 import os
 
-def load_product_documents(csv_path: str) -> list[Document]:
-    df = pd.read_csv(csv_path)
-    df = df.fillna("N/A")
+_df_cache = None
 
+def get_product_df(csv_path: str) -> pd.DataFrame:
+    global _df_cache
+    if _df_cache is None:
+        print(f"[DataLoader] Reading CSV from {csv_path}...")
+        _df_cache = pd.read_csv(csv_path)
+        _df_cache = _df_cache.fillna("N/A")
+    return _df_cache
+
+def load_product_documents(csv_path: str) -> list[Document]:
+    df = get_product_df(csv_path)
     documents = []
     for _, row in df.iterrows():
         content = f"""
@@ -25,9 +33,13 @@ Description: {row.get('product_description', 'N/A')}
             "product_id": str(row.get("product_id", "")),
             "name":       str(row.get("product_name", "")),
             "category":   str(row.get("category", "")),
+            "subcategory":str(row.get("subcategory", "")),
             "brand":      str(row.get("brand", "")),
             "price":      str(row.get("price", "")),
             "rating":     str(row.get("rating_avg", "")),
+            "reviews":    str(row.get("review_count", "")),
+            "stock":      str(row.get("stock_quantity", "")),
+            "description":str(row.get("product_description", "")),
         }
         documents.append(Document(page_content=content, metadata=metadata))
 

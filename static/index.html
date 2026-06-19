@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ShopBot</title>
+    <title>ShopBot - Premium Product Discovery</title>
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
         rel="stylesheet" />
     <style>
         *,
@@ -18,571 +18,1918 @@
         }
 
         :root {
-            --bg: #0f0f11;
-            --surface: #1a1a1f;
-            --border: #2a2a32;
-            --accent: #7c6dfa;
-            --accent-dim: #3d3580;
-            --text: #e8e8f0;
-            --muted: #6b6b80;
-            --user-bg: #7c6dfa;
-            --bot-bg: #1f1f27;
-            --dot: #7c6dfa;
-            --radius: 16px;
+            --bg-gradient: linear-gradient(135deg, #09080f 0%, #121020 50%, #0d0c15 100%);
+            --panel-bg: rgba(22, 20, 38, 0.7);
+            --panel-border: rgba(255, 255, 255, 0.07);
+            --accent: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.4);
+            --accent-hover: #4f46e5;
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            --bot-bubble-bg: rgba(30, 27, 51, 0.85);
+            --user-bubble-bg: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            --radius-lg: 20px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         html,
         body {
             height: 100%;
-            background: var(--bg);
-            color: var(--text);
-            font-family: 'Inter', sans-serif;
-            font-size: 15px;
+            background: #09080f;
+            background-image: var(--bg-gradient);
+            color: var(--text-primary);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 14.5px;
             line-height: 1.6;
+            overflow: hidden;
         }
 
-        /* ── Layout ── */
-        .shell {
+        /* ── App Layout ── */
+        .app-container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            position: relative;
+        }
+
+        /* Sidebar: Product Catalog */
+        .catalog-sidebar {
+            width: 380px;
+            background: var(--panel-bg);
+            border-right: 1px solid var(--panel-border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
             display: flex;
             flex-direction: column;
-            height: 100vh;
-            max-width: 780px;
-            margin: 0 auto;
+            flex-shrink: 0;
+            transition: var(--transition);
+            z-index: 20;
         }
 
-        /* ── Header ── */
-        header {
+        /* Main Chat Window */
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            position: relative;
+            background: rgba(9, 8, 15, 0.2);
+        }
+
+        /* Mobile View Toggle */
+        .mobile-tabs {
+            display: none;
+            width: 100%;
+            height: 52px;
+            border-bottom: 1px solid var(--panel-border);
+            background: rgba(18, 16, 32, 0.95);
+            z-index: 30;
+        }
+
+        .mobile-tab-btn {
+            flex: 1;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 14px;
+            cursor: pointer;
             display: flex;
             align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border-bottom: 2px solid transparent;
+            transition: var(--transition);
+        }
+
+        .mobile-tab-btn.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        /* ── Sidebar: Header & Search ── */
+        .sidebar-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        .sidebar-header h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            background: linear-gradient(to right, #ffffff, #a5b4fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .sidebar-header p {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .search-container {
+            margin-top: 16px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            background: rgba(10, 8, 18, 0.6);
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-md);
+            padding: 12px 16px 12px 42px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 13.5px;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .search-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            fill: var(--text-secondary);
+            width: 16px;
+            height: 16px;
+            pointer-events: none;
+        }
+
+        /* ── Sidebar: Filters ── */
+        .filter-panel {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--panel-border);
+            background: rgba(10, 8, 18, 0.2);
+            display: flex;
+            flex-direction: column;
             gap: 12px;
-            padding: 18px 24px;
-            border-bottom: 1px solid var(--border);
-            background: var(--bg);
-            position: sticky;
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .filter-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .filter-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+        }
+
+        .filter-select {
+            width: 100%;
+            background: rgba(10, 8, 18, 0.6);
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-sm);
+            padding: 8px 10px;
+            color: var(--text-primary);
+            font-size: 12.5px;
+            outline: none;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .filter-select:focus {
+            border-color: var(--accent);
+        }
+
+        .price-input-container {
+            display: flex;
+            align-items: center;
+            background: rgba(10, 8, 18, 0.6);
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-sm);
+            padding: 4px 10px;
+        }
+
+        .price-input-prefix {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-right: 4px;
+        }
+
+        .price-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 13px;
+            outline: none;
+        }
+
+        /* ── Sidebar: Product List ── */
+        .product-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .product-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .product-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .product-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+        }
+
+        .catalog-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .catalog-card::before {
+            content: '';
+            position: absolute;
             top: 0;
+            left: 0;
+            width: 3px;
+            height: 100%;
+            background: var(--accent);
+            opacity: 0;
+            transition: var(--transition);
+        }
+
+        .catalog-card:hover {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(99, 102, 241, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .catalog-card:hover::before {
+            opacity: 1;
+        }
+
+        .catalog-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .catalog-pname {
+            font-weight: 600;
+            font-size: 13.5px;
+            color: var(--text-primary);
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .catalog-pprice {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 14.5px;
+            color: #818cf8;
+            flex-shrink: 0;
+        }
+
+        .catalog-pmeta {
+            font-size: 11px;
+            color: var(--text-secondary);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .meta-badge {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .catalog-rating {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11px;
+            color: #fbbf24;
+            font-weight: 600;
+        }
+
+        .catalog-rating svg {
+            width: 11px;
+            height: 11px;
+            fill: #fbbf24;
+        }
+
+        .catalog-card-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 4px;
+            border-top: 1px solid rgba(255, 255, 255, 0.03);
+            padding-top: 8px;
+        }
+
+        .details-btn-text {
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .catalog-card:hover .details-btn-text {
+            color: var(--accent);
+        }
+
+        .ask-shortcut-btn {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            color: #a5b4fc;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .ask-shortcut-btn:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: white;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.3);
+        }
+
+        /* ── Sidebar: Pagination ── */
+        .sidebar-pagination {
+            padding: 16px 24px;
+            border-top: 1px solid var(--panel-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(10, 8, 18, 0.3);
+        }
+
+        .page-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--panel-border);
+            color: var(--text-primary);
+            padding: 6px 12px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: var(--transition);
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--text-secondary);
+        }
+
+        .page-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .page-indicator {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .empty-catalog {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            color: var(--text-secondary);
+            gap: 8px;
+            padding: 24px;
+        }
+
+        .empty-catalog svg {
+            width: 32px;
+            height: 32px;
+            opacity: 0.5;
+            fill: var(--text-secondary);
+        }
+
+        /* ── Chat: Header ── */
+        .chat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 32px;
+            border-bottom: 1px solid var(--panel-border);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            background: rgba(9, 8, 15, 0.6);
             z-index: 10;
         }
 
-        .logo-mark {
+        .chat-header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .chat-logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+        }
+
+        .chat-logo svg {
+            width: 22px;
+            height: 22px;
+            fill: #fff;
+        }
+
+        .chat-title h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.2px;
+        }
+
+        .chat-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .chat-model-badge {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.25);
+            color: #a5b4fc;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 1px 6px;
+            border-radius: 99px;
+            text-transform: uppercase;
+        }
+
+        .chat-status {
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-indicator-dot {
+            width: 7px;
+            height: 7px;
+            background: #10b981;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #10b981;
+        }
+
+        .chat-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .reset-btn {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            padding: 8px 14px;
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: var(--transition);
+        }
+
+        .reset-btn:hover {
+            background: rgba(239, 68, 68, 0.25);
+            border-color: rgba(239, 68, 68, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .reset-btn svg {
+            width: 14px;
+            height: 14px;
+            fill: currentColor;
+        }
+
+        /* ── Chat: Messages Container ── */
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 32px 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            scroll-behavior: smooth;
+        }
+
+        .messages-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .messages-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+        }
+
+        /* Welcome Screen */
+        .welcome-screen {
+            max-width: 620px;
+            margin: 40px auto;
+            text-align: center;
+            animation: slideInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        .welcome-screen h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, #ffffff 0%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .welcome-screen p {
+            color: var(--text-secondary);
+            font-size: 15px;
+            margin-bottom: 28px;
+            line-height: 1.6;
+        }
+
+        .prompt-chips-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            text-align: left;
+        }
+
+        .prompt-chip {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .prompt-chip:hover {
+            background: rgba(99, 102, 241, 0.08);
+            border-color: rgba(99, 102, 241, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .prompt-chip-title {
+            font-weight: 600;
+            font-size: 13.5px;
+            color: var(--text-primary);
+        }
+
+        .prompt-chip-desc {
+            font-size: 11.5px;
+            color: var(--text-secondary);
+        }
+
+        /* ── Message Bubble Elements ── */
+        .message-row {
+            display: flex;
+            gap: 16px;
+            max-width: 85%;
+            animation: slideInUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        .message-row.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message-row.bot {
+            align-self: flex-start;
+        }
+
+        .message-avatar {
             width: 36px;
             height: 36px;
-            background: var(--accent);
             border-radius: 10px;
             display: flex;
             align-items: center;
             justify-content: center;
-            flex-shrink: 0;
-        }
-
-        .logo-mark svg {
-            width: 20px;
-            height: 20px;
-            fill: #fff;
-        }
-
-        .header-text h1 {
-            font-family: 'Space Grotesk', sans-serif;
-            font-size: 17px;
             font-weight: 700;
-            letter-spacing: -0.3px;
+            flex-shrink: 0;
+            font-size: 16px;
         }
 
-        .header-text p {
-            font-size: 12px;
-            color: var(--muted);
-            margin-top: 1px;
+        .message-avatar.user {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--panel-border);
+            color: var(--text-primary);
         }
 
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            background: #4ade80;
-            border-radius: 50%;
-            margin-left: auto;
-            box-shadow: 0 0 6px #4ade8099;
+        .message-avatar.bot {
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.25);
+            color: var(--accent);
         }
 
-        /* ── Messages ── */
-        #messages {
-            flex: 1;
-            overflow-y: auto;
-            padding: 24px 20px;
+        .message-content-wrapper {
             display: flex;
             flex-direction: column;
-            gap: 16px;
-            scroll-behavior: smooth;
+            gap: 8px;
         }
 
-        #messages::-webkit-scrollbar {
+        .message-bubble {
+            padding: 16px 20px;
+            border-radius: var(--radius-lg);
+            font-size: 14.5px;
+            line-height: 1.6;
+        }
+
+        .message-row.user .message-bubble {
+            background: var(--user-bubble-bg);
+            color: #ffffff;
+            border-top-right-radius: 4px;
+            box-shadow: 0 4px 14px rgba(99, 102, 241, 0.2);
+        }
+
+        .message-row.bot .message-bubble {
+            background: var(--bot-bubble-bg);
+            border: 1px solid var(--panel-border);
+            color: var(--text-primary);
+            border-top-left-radius: 4px;
+        }
+
+        /* Markdown Parsing Styles */
+        .message-bubble p {
+            margin-bottom: 12px;
+        }
+
+        .message-bubble p:last-child {
+            margin-bottom: 0;
+        }
+
+        .message-bubble strong {
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .message-row.user .message-bubble strong {
+            color: #ffffff;
+        }
+
+        .message-bubble ul,
+        .message-bubble ol {
+            margin-left: 20px;
+            margin-bottom: 12px;
+        }
+
+        .message-bubble li {
+            margin-bottom: 4px;
+        }
+
+        /* Source Badge Grid */
+        .message-sources {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .source-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: var(--radius-sm);
+            padding: 6px 12px;
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .source-card:hover {
+            background: rgba(99, 102, 241, 0.1);
+            border-color: rgba(99, 102, 241, 0.3);
+            color: var(--text-primary);
+        }
+
+        .source-card svg {
+            width: 12px;
+            height: 12px;
+            fill: currentColor;
+        }
+
+        /* ── Chat: Input Panel ── */
+        .chat-input-panel {
+            padding: 20px 40px 32px;
+            background: rgba(9, 8, 15, 0.6);
+            border-top: 1px solid var(--panel-border);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .input-bar-container {
+            max-width: 820px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .input-textarea-wrapper {
+            background: rgba(22, 20, 38, 0.9);
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-lg);
+            padding: 8px 60px 8px 18px;
+            display: flex;
+            align-items: flex-end;
+            transition: var(--transition);
+        }
+
+        .input-textarea-wrapper:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        .chat-textarea {
+            width: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            resize: none;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14.5px;
+            line-height: 1.5;
+            min-height: 36px;
+            max-height: 160px;
+            padding: 8px 0;
+            overflow-y: auto;
+        }
+
+        .chat-textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        .send-message-btn {
+            position: absolute;
+            right: 8px;
+            bottom: 8px;
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: var(--accent);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+        }
+
+        .send-message-btn:hover:not(:disabled) {
+            background: var(--accent-hover);
+            transform: scale(1.03);
+        }
+
+        .send-message-btn:disabled {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .send-message-btn svg {
+            width: 16px;
+            height: 16px;
+            fill: #ffffff;
+        }
+
+        .input-hint-row {
+            display: flex;
+            justify-content: space-between;
+            max-width: 820px;
+            margin: 6px auto 0;
+            padding: 0 8px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* ── Typing Indicator ── */
+        .typing-bubble {
+            background: var(--bot-bubble-bg);
+            border: 1px solid var(--panel-border);
+            padding: 14px 20px;
+            border-radius: var(--radius-lg);
+            border-top-left-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: typingBounce 1.2s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typingBounce {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.4;
+            }
+            30% {
+                transform: translateY(-4px);
+                opacity: 1;
+            }
+        }
+
+        /* ── Modal: Product Details ── */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(5, 4, 8, 0.8);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-container {
+            background: #141224;
+            border: 1px solid var(--panel-border);
+            width: 90%;
+            max-width: 580px;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            transform: scale(0.95);
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+            max-height: 85vh;
+        }
+
+        .modal-overlay.active .modal-container {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--panel-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .modal-title-area {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding-right: 20px;
+        }
+
+        .modal-brand {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent);
+        }
+
+        .modal-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: white;
+            line-height: 1.4;
+        }
+
+        .modal-close-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            transition: var(--transition);
+        }
+
+        .modal-close-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .modal-body {
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .modal-body::-webkit-scrollbar {
             width: 4px;
         }
 
-        #messages::-webkit-scrollbar-track {
-            background: transparent;
+        .modal-body::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 2px;
         }
 
-        #messages::-webkit-scrollbar-thumb {
-            background: var(--border);
-            border-radius: 4px;
-        }
-
-        /* ── Bubble row ── */
-        .msg-row {
+        .modal-price-stock {
             display: flex;
-            gap: 10px;
-            align-items: flex-end;
-            animation: fadeUp 0.22s ease both;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            padding: 14px 18px;
+            border-radius: var(--radius-md);
         }
 
-        .msg-row.user {
-            flex-direction: row-reverse;
+        .modal-price-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
         }
 
-        @keyframes fadeUp {
+        .modal-price-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+        }
+
+        .modal-price {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            color: #818cf8;
+        }
+
+        .modal-stock-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12.5px;
+            font-weight: 600;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            color: #34d399;
+            padding: 6px 14px;
+            border-radius: 99px;
+        }
+
+        .modal-stock-badge.out-of-stock {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+        }
+
+        .modal-info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .modal-info-card {
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+        }
+
+        .info-card-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            margin-bottom: 2px;
+        }
+
+        .info-card-value {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .modal-rating-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .modal-rating-score {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: #fbbf24;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .modal-rating-score svg {
+            width: 20px;
+            height: 20px;
+            fill: #fbbf24;
+        }
+
+        .modal-rating-details {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+        }
+
+        .modal-desc-section h4 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .modal-desc {
+            font-size: 13.5px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .modal-footer {
+            padding: 20px 24px;
+            border-top: 1px solid var(--panel-border);
+            display: flex;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .modal-ask-btn {
+            flex: 1;
+            background: var(--accent);
+            border: none;
+            color: white;
+            padding: 12px 20px;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+
+        .modal-ask-btn:hover {
+            background: var(--accent-hover);
+            box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
+        }
+
+        /* ── Animations ── */
+        @keyframes slideInUp {
             from {
                 opacity: 0;
-                transform: translateY(8px);
+                transform: translateY(12px);
             }
-
             to {
                 opacity: 1;
                 transform: translateY(0);
             }
         }
 
-        .avatar {
-            width: 30px;
-            height: 30px;
-            border-radius: 50%;
-            flex-shrink: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 13px;
-            font-weight: 600;
-        }
-
-        .avatar.bot {
-            background: var(--accent-dim);
-            color: var(--accent);
-        }
-
-        .avatar.user {
-            background: #2a2a32;
-            color: var(--muted);
-        }
-
-        .bubble {
-            max-width: 68%;
-            padding: 11px 15px;
-            border-radius: var(--radius);
-            font-size: 14.5px;
-            line-height: 1.65;
-            word-break: break-word;
-        }
-
-        .msg-row.bot .bubble {
-            background: var(--bot-bg);
-            border: 1px solid var(--border);
-            border-bottom-left-radius: 4px;
-        }
-
-        .msg-row.user .bubble {
-            background: var(--user-bg);
-            color: #fff;
-            border-bottom-right-radius: 4px;
-        }
-
-        .bubble p+p {
-            margin-top: 6px;
-        }
-
-        /* product cards inside bot bubble */
-        .product-card {
-            margin-top: 10px;
-            padding: 10px 12px;
-            background: #13131a;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-        }
-
-        .product-card .pname {
-            font-family: 'Space Grotesk', sans-serif;
-            font-weight: 600;
-            font-size: 13.5px;
-            color: var(--text);
-        }
-
-        .product-card .pmeta {
-            font-size: 12px;
-            color: var(--muted);
-            margin-top: 3px;
-        }
-
-        .product-card .pprice {
-            font-weight: 600;
-            font-size: 14px;
-            color: var(--accent);
-            margin-top: 5px;
-        }
-
-        /* ── Typing indicator ── */
-        .typing-indicator {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            padding: 12px 15px;
-        }
-
-        .typing-indicator span {
-            width: 7px;
-            height: 7px;
-            background: var(--dot);
-            border-radius: 50%;
-            animation: bounce 1.2s infinite ease-in-out;
-        }
-
-        .typing-indicator span:nth-child(2) {
-            animation-delay: 0.18s;
-        }
-
-        .typing-indicator span:nth-child(3) {
-            animation-delay: 0.36s;
-        }
-
-        @keyframes bounce {
-
-            0%,
-            60%,
-            100% {
-                transform: translateY(0);
-                opacity: 0.5;
+        /* ── Responsive Styling ── */
+        @media (max-width: 900px) {
+            .mobile-tabs {
+                display: flex;
             }
 
-            30% {
-                transform: translateY(-5px);
-                opacity: 1;
+            .app-container {
+                flex-direction: column;
             }
-        }
 
-        /* ── Welcome ── */
-        .welcome {
-            text-align: center;
-            padding: 40px 20px 10px;
-            animation: fadeUp 0.3s ease both;
-        }
+            .catalog-sidebar {
+                width: 100%;
+                height: calc(100vh - 52px);
+                border-right: none;
+            }
 
-        .welcome h2 {
-            font-family: 'Space Grotesk', sans-serif;
-            font-size: 22px;
-            font-weight: 700;
-            letter-spacing: -0.5px;
-            margin-bottom: 8px;
-        }
+            .chat-main {
+                width: 100%;
+                height: calc(100vh - 52px);
+                position: absolute;
+                top: 52px;
+                left: 0;
+                display: none;
+            }
 
-        .welcome p {
-            font-size: 14px;
-            color: var(--muted);
-        }
+            .app-container.show-chat .chat-main {
+                display: flex;
+            }
 
-        .chips {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            justify-content: center;
-            margin-top: 20px;
-        }
-
-        .chip {
-            padding: 7px 14px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 999px;
-            font-size: 13px;
-            color: var(--text);
-            cursor: pointer;
-            transition: border-color 0.15s, background 0.15s;
-            white-space: nowrap;
-        }
-
-        .chip:hover {
-            border-color: var(--accent);
-            background: #1f1d30;
-        }
-
-        /* ── Input bar ── */
-        .input-bar {
-            display: flex;
-            align-items: flex-end;
-            gap: 10px;
-            padding: 14px 20px 18px;
-            border-top: 1px solid var(--border);
-            background: var(--bg);
-        }
-
-        #user-input {
-            flex: 1;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 11px 15px;
-            color: var(--text);
-            font-size: 14px;
-            font-family: 'Inter', sans-serif;
-            resize: none;
-            max-height: 130px;
-            min-height: 44px;
-            overflow-y: auto;
-            line-height: 1.5;
-            outline: none;
-            transition: border-color 0.15s;
-        }
-
-        #user-input:focus {
-            border-color: var(--accent);
-        }
-
-        #user-input::placeholder {
-            color: var(--muted);
-        }
-
-        #send-btn {
-            width: 44px;
-            height: 44px;
-            background: var(--accent);
-            border: none;
-            border-radius: 12px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            transition: background 0.15s, transform 0.1s;
-        }
-
-        #send-btn:hover {
-            background: #9180ff;
-        }
-
-        #send-btn:active {
-            transform: scale(0.95);
-        }
-
-        #send-btn:disabled {
-            background: var(--border);
-            cursor: not-allowed;
-        }
-
-        #send-btn svg {
-            width: 18px;
-            height: 18px;
-            fill: #fff;
-        }
-
-        .char-hint {
-            font-size: 11px;
-            color: var(--muted);
-            text-align: right;
-            padding: 0 22px 4px;
+            .app-container.show-chat .catalog-sidebar {
+                display: none;
+            }
         }
     </style>
 </head>
 
 <body>
 
-    <div class="shell">
-        <!-- Header -->
-        <header>
-            <div class="logo-mark">
-                <svg viewBox="0 0 24 24">
-                    <path
-                        d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-1 14H5l3.5-4.5 2.5 3 3.5-4.5L19 18zm0-10H5V6h14v2z" />
+    <div class="app-container" id="app-container">
+        <!-- Mobile Tab Navigation -->
+        <div class="mobile-tabs">
+            <button class="mobile-tab-btn active" id="tab-catalog-btn" onclick="switchMobileTab('catalog')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z" />
                 </svg>
-            </div>
-            <div class="header-text">
-                <h1>ShopBot</h1>
-                <p>Product search powered by RAG</p>
-            </div>
-            <div class="status-dot" title="Online"></div>
-        </header>
-
-        <!-- Messages -->
-        <div id="messages">
-            <div class="welcome">
-                <h2>Find your perfect product</h2>
-                <p>Ask me anything about products — price, category, ratings, or recommendations.</p>
-                <div class="chips">
-                    <span class="chip" onclick="sendChip(this)">Best rated laptops</span>
-                    <span class="chip" onclick="sendChip(this)">Headphones under ₹2000</span>
-                    <span class="chip" onclick="sendChip(this)">Compare phone brands</span>
-                    <span class="chip" onclick="sendChip(this)">Top selling products</span>
-                    <span class="chip" onclick="sendChip(this)">Wireless earbuds</span>
-                </div>
-            </div>
+                Catalog
+            </button>
+            <button class="mobile-tab-btn" id="tab-chat-btn" onclick="switchMobileTab('chat')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z" />
+                </svg>
+                Chat Hub
+            </button>
         </div>
 
-        <!-- Input -->
-        <div class="char-hint" id="char-hint"></div>
-        <div class="input-bar">
-            <textarea id="user-input" rows="1" placeholder="Ask about a product…" maxlength="500"></textarea>
-            <button id="send-btn" onclick="sendMessage()" title="Send">
-                <svg viewBox="0 0 24 24">
-                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
-                </svg>
-            </button>
+        <!-- Sidebar: Product Catalog Browser -->
+        <aside class="catalog-sidebar" id="catalog-sidebar">
+            <div class="sidebar-header">
+                <h2>Product Catalog</h2>
+                <p id="catalog-count-label">Loading products...</p>
+                <div class="search-container">
+                    <svg class="search-icon" viewBox="0 0 24 24">
+                        <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                    </svg>
+                    <input type="text" class="search-input" id="catalog-search" placeholder="Search catalog..." oninput="debounceSearch()" />
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="filter-panel">
+                <div class="filter-row">
+                    <div class="filter-item">
+                        <span class="filter-label">Category</span>
+                        <select class="filter-select" id="filter-category" onchange="resetPageAndFetch()">
+                            <option value="">All Categories</option>
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <span class="filter-label">Brand</span>
+                        <select class="filter-select" id="filter-brand" onchange="resetPageAndFetch()">
+                            <option value="">All Brands</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="filter-row">
+                    <div class="filter-item">
+                        <span class="filter-label">Max Price</span>
+                        <div class="price-input-container">
+                            <span class="price-input-prefix">$</span>
+                            <input type="number" class="price-input" id="filter-price" placeholder="Limit..." min="0" oninput="debounceSearch()" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Catalog List -->
+            <div class="product-list" id="catalog-product-list">
+                <div class="empty-catalog">Sorting products catalog...</div>
+            </div>
+
+            <!-- Pagination Footer -->
+            <div class="sidebar-pagination">
+                <button class="page-btn" id="prev-page-btn" onclick="changePage(-1)" disabled>Prev</button>
+                <span class="page-indicator" id="page-indicator">Page 1 of 1</span>
+                <button class="page-btn" id="next-page-btn" onclick="changePage(1)" disabled>Next</button>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="chat-main">
+            <!-- Header -->
+            <header class="chat-header">
+                <div class="chat-header-left">
+                    <div class="chat-logo">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-1 14H5l3.5-4.5 2.5 3 3.5-4.5L19 18zm0-10H5V6h14v2z" />
+                        </svg>
+                    </div>
+                    <div class="chat-title">
+                        <div class="chat-title-row">
+                            <h1>ShopBot AI</h1>
+                            <span class="chat-model-badge" id="model-badge">RAG Llama-3</span>
+                        </div>
+                        <div class="chat-status">
+                            <div class="status-indicator-dot"></div>
+                            <span>Online</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-header-actions">
+                    <button class="reset-btn" onclick="resetChatSession()" title="Reset Session memory">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+                        </svg>
+                        Reset Session
+                    </button>
+                </div>
+            </header>
+
+            <!-- Messages Window -->
+            <div class="messages-container" id="chat-messages-container">
+                <div class="welcome-screen" id="welcome-screen">
+                    <h2>Meet Your Shopping Assistant</h2>
+                    <p>Find catalog products, query pricing, view specifications, and compare items instantly using natural language chat.</p>
+                    <div class="prompt-chips-grid">
+                        <div class="prompt-chip" onclick="sendPromptPreset('What running shoes do you have under $150?')">
+                            <span class="prompt-chip-title">👟 Budget Athletic Shoes</span>
+                            <span class="prompt-chip-desc">Find athletic running shoes under $150</span>
+                        </div>
+                        <div class="prompt-chip" onclick="sendPromptPreset('What laptops do you recommend with the highest rating?')">
+                            <span class="prompt-chip-title">💻 High-End Laptops</span>
+                            <span class="prompt-chip-desc">Show highly rated premium computers</span>
+                        </div>
+                        <div class="prompt-chip" onclick="sendPromptPreset('Which products are currently in stock with rating above 4.5?')">
+                            <span class="prompt-chip-title">🔥 Best Sellers In Stock</span>
+                            <span class="prompt-chip-desc">Filter by top stock and stars</span>
+                        </div>
+                        <div class="prompt-chip" onclick="sendPromptPreset('Compare phone brand features and pricing')">
+                            <span class="prompt-chip-title">📱 Smart Phone Comparison</span>
+                            <span class="prompt-chip-desc">Get a quick breakdown of phone models</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Bar -->
+            <div class="chat-input-panel">
+                <div class="input-bar-container">
+                    <div class="input-textarea-wrapper">
+                        <textarea class="chat-textarea" id="chat-user-input" rows="1" placeholder="Ask ShopBot about products, prices, ratings..." maxlength="500"></textarea>
+                        <button class="send-message-btn" id="chat-send-btn" onclick="sendChatMessage()" title="Send prompt" disabled>
+                            <svg viewBox="0 0 24 24">
+                                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="input-hint-row">
+                        <span>Press Enter to send, Shift+Enter for newline</span>
+                        <span id="char-counter">0/500</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Product Details Modal Dialog -->
+    <div class="modal-overlay" id="details-modal" onclick="closeProductModal(event)">
+        <div class="modal-container" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title-area">
+                    <span class="modal-brand" id="modal-brand-label">Brand</span>
+                    <h3 class="modal-title" id="modal-name-label">Product Name</h3>
+                </div>
+                <button class="modal-close-btn" onclick="hideProductModal()" title="Close details">✕</button>
+            </div>
+            <div class="modal-body">
+                <!-- Price and stock row -->
+                <div class="modal-price-stock">
+                    <div class="modal-price-wrapper">
+                        <span class="modal-price-label">Standard Price</span>
+                        <span class="modal-price" id="modal-price-label">$0.00</span>
+                    </div>
+                    <div class="modal-stock-badge" id="modal-stock-label">In Stock</div>
+                </div>
+
+                <!-- Rating -->
+                <div class="modal-rating-row">
+                    <div class="modal-rating-score" id="modal-rating-score">
+                        4.5
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+                        </svg>
+                    </div>
+                    <div class="modal-rating-details" id="modal-reviews-label">Based on 0 reviews</div>
+                </div>
+
+                <!-- Category details grid -->
+                <div class="modal-info-grid">
+                    <div class="modal-info-card">
+                        <div class="info-card-label">Category</div>
+                        <div class="info-card-value" id="modal-cat-label">Electronics</div>
+                    </div>
+                    <div class="modal-info-card">
+                        <div class="info-card-label">Subcategory</div>
+                        <div class="info-card-value" id="modal-subcat-label">Laptops</div>
+                    </div>
+                </div>
+
+                <!-- Product description -->
+                <div class="modal-desc-section">
+                    <h4>Description</h4>
+                    <p class="modal-desc" id="modal-desc-label">Product description text...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-ask-btn" id="modal-ask-btn" onclick="askAboutProductFromModal()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z" />
+                    </svg>
+                    Ask Chatbot about this product
+                </button>
+            </div>
         </div>
     </div>
 
+    <!-- Scripting -->
     <script>
-        const messagesEl = document.getElementById('messages');
-        const inputEl = document.getElementById('user-input');
-        const sendBtn = document.getElementById('send-btn');
-        const charHint = document.getElementById('char-hint');
+        const appContainer = document.getElementById('app-container');
+        const messagesEl = document.getElementById('chat-messages-container');
+        const inputEl = document.getElementById('chat-user-input');
+        const sendBtn = document.getElementById('chat-send-btn');
+        const charCounter = document.getElementById('char-counter');
+        const welcomeScreen = document.getElementById('welcome-screen');
 
-        // ── Session init ──────────────────────────────────────────
+        // Catalog Elements
+        const catalogProductList = document.getElementById('catalog-product-list');
+        const catalogCountLabel = document.getElementById('catalog-count-label');
+        const searchInput = document.getElementById('catalog-search');
+        const categoryFilter = document.getElementById('filter-category');
+        const brandFilter = document.getElementById('filter-brand');
+        const priceFilter = document.getElementById('filter-price');
+        const prevPageBtn = document.getElementById('prev-page-btn');
+        const nextPageBtn = document.getElementById('next-page-btn');
+        const pageIndicator = document.getElementById('page-indicator');
+
+        // Modal Elements
+        const detailsModal = document.getElementById('details-modal');
+        const mBrand = document.getElementById('modal-brand-label');
+        const mName = document.getElementById('modal-name-label');
+        const mPrice = document.getElementById('modal-price-label');
+        const mStock = document.getElementById('modal-stock-label');
+        const mRatingScore = document.getElementById('modal-rating-score');
+        const mReviews = document.getElementById('modal-reviews-label');
+        const mCat = document.getElementById('modal-cat-label');
+        const mSubcat = document.getElementById('modal-subcat-label');
+        const mDesc = document.getElementById('modal-desc-label');
+
         let sessionId = null;
+        let activeModelName = "Llama-3.3-70b";
 
+        // Catalog state
+        let catalogPage = 1;
+        let totalProducts = 0;
+        let searchDebounceTimer = null;
+        let catalogProductsCache = [];
+        let selectedProductForModal = null;
+
+        // ── Session Init ──────────────────────────────────────────
         async function initSession() {
             try {
                 const res = await fetch('/api/session', { method: 'POST' });
                 const data = await res.json();
                 sessionId = data.session_id;
-                console.log('[ShopBot] Session started:', sessionId);
+                console.log('[ShopBot] Session initialized:', sessionId);
+                fetchHealthAndModel();
             } catch (err) {
-                console.error('[ShopBot] Failed to init session:', err);
+                console.error('[ShopBot] Failed to initialize session:', err);
             }
         }
 
-        initSession(); // call on page load
+        async function fetchHealthAndModel() {
+            try {
+                const res = await fetch('/api/health');
+                const data = await res.json();
+                if (data.model) {
+                    activeModelName = data.model;
+                    document.getElementById('model-badge').textContent = data.model.toUpperCase();
+                }
+            } catch (e) {
+                console.warn('Could not fetch model info:', e);
+            }
+        }
 
-        // ── Auto-resize textarea ──────────────────────────────────
+        // ── Catalog Fetching ──────────────────────────────────────
+        async function fetchCatalog() {
+            try {
+                const search = encodeURIComponent(searchInput.value);
+                const category = encodeURIComponent(categoryFilter.value);
+                const brand = encodeURIComponent(brandFilter.value);
+                const maxPrice = encodeURIComponent(priceFilter.value);
+
+                catalogProductList.innerHTML = '<div class="empty-catalog">Searching products...</div>';
+
+                const url = `/api/products?search=${search}&category=${category}&brand=${brand}&max_price=${maxPrice}&page=${catalogPage}&per_page=10`;
+                const res = await fetch(url);
+                const data = await res.json();
+
+                if (data.error) throw new Error(data.error);
+
+                catalogProductsCache = data.products || [];
+                totalProducts = data.total || 0;
+
+                // Populate filter dropdowns if they are empty
+                if (categoryFilter.options.length <= 1 && data.categories) {
+                    data.categories.forEach(c => {
+                        const opt = document.createElement('option');
+                        opt.value = c;
+                        opt.textContent = c;
+                        categoryFilter.appendChild(opt);
+                    });
+                }
+                // Rebuild brand filter options based on available brands
+                const selectedBrand = brandFilter.value;
+                brandFilter.innerHTML = '<option value="">All Brands</option>';
+                if (data.brands) {
+                    data.brands.forEach(b => {
+                        const opt = document.createElement('option');
+                        opt.value = b;
+                        opt.textContent = b;
+                        if (b === selectedBrand) {
+                            opt.selected = true;
+                        }
+                        brandFilter.appendChild(opt);
+                    });
+                }
+
+                catalogCountLabel.textContent = `${totalProducts} products matching`;
+                renderCatalogList(catalogProductsCache);
+                updatePaginationControls(data.page, data.per_page, totalProducts);
+            } catch (err) {
+                console.error('Error fetching catalog:', err);
+                catalogProductList.innerHTML = `<div class="empty-catalog">⚠️ Failed to load catalog.<br>${err.message}</div>`;
+                catalogCountLabel.textContent = "Error loading catalog";
+            }
+        }
+
+        function renderCatalogList(products) {
+            if (!products || products.length === 0) {
+                catalogProductList.innerHTML = `
+                    <div class="empty-catalog">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                        </svg>
+                        <span>No products found matching filters</span>
+                    </div>`;
+                return;
+            }
+
+            catalogProductList.innerHTML = '';
+            products.forEach(p => {
+                const ratingNum = parseFloat(p.rating) || 0;
+                const formattedPrice = isNaN(p.price) ? p.price : `$${parseFloat(p.price).toFixed(2)}`;
+
+                const card = document.createElement('div');
+                card.className = 'catalog-card';
+                card.onclick = () => showProductDetails(p);
+
+                card.innerHTML = `
+                    <div class="catalog-card-header">
+                        <div class="catalog-pname">${p.name}</div>
+                        <div class="catalog-pprice">${formattedPrice}</div>
+                    </div>
+                    <div class="catalog-pmeta">
+                        <span class="meta-badge">${p.brand}</span>
+                        <span class="meta-badge">${p.category}</span>
+                        ${ratingNum > 0 ? `
+                            <div class="catalog-rating">
+                                <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                                <span>${ratingNum.toFixed(1)}</span>
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="catalog-card-actions">
+                        <span class="details-btn-text">View details →</span>
+                        <button class="ask-shortcut-btn" onclick="askAboutProductShortcut(event, '${p.name.replace(/'/g, "\\'")}')">
+                            Ask Bot
+                        </button>
+                    </div>
+                `;
+                catalogProductList.appendChild(card);
+            });
+        }
+
+        function updatePaginationControls(page, perPage, total) {
+            const maxPage = Math.max(1, Math.ceil(total / perPage));
+            catalogPage = page;
+            pageIndicator.textContent = `Page ${page} of ${maxPage}`;
+            prevPageBtn.disabled = (page <= 1);
+            nextPageBtn.disabled = (page >= maxPage);
+        }
+
+        function changePage(delta) {
+            catalogPage += delta;
+            fetchCatalog();
+        }
+
+        function resetPageAndFetch() {
+            catalogPage = 1;
+            fetchCatalog();
+        }
+
+        function debounceSearch() {
+            clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = setTimeout(() => {
+                resetPageAndFetch();
+            }, 300);
+        }
+
+        function askAboutProductShortcut(e, productName) {
+            e.stopPropagation();
+            inputEl.value = `Tell me more details about the ${productName}`;
+            inputEl.focus();
+            inputEl.style.height = 'auto';
+            inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + 'px';
+            sendBtn.disabled = false;
+            switchMobileTab('chat');
+        }
+
+        // ── Mobile Navigation ─────────────────────────────────────
+        function switchMobileTab(tab) {
+            const tabCatalogBtn = document.getElementById('tab-catalog-btn');
+            const tabChatBtn = document.getElementById('tab-chat-btn');
+
+            if (tab === 'chat') {
+                appContainer.classList.add('show-chat');
+                tabChatBtn.classList.add('active');
+                tabCatalogBtn.classList.remove('active');
+            } else {
+                appContainer.classList.remove('show-chat');
+                tabCatalogBtn.classList.add('active');
+                tabChatBtn.classList.remove('active');
+            }
+        }
+
+        // ── Auto-resize inputs & Character checks ──────────────────
         inputEl.addEventListener('input', () => {
             inputEl.style.height = 'auto';
-            inputEl.style.height = Math.min(inputEl.scrollHeight, 130) + 'px';
+            inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + 'px';
             const len = inputEl.value.length;
-            charHint.textContent = len > 400 ? `${len}/500` : '';
+            charCounter.textContent = `${len}/500`;
+            sendBtn.disabled = (len === 0);
         });
 
         inputEl.addEventListener('keydown', e => {
             if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
-                sendMessage();
+                sendChatMessage();
             }
         });
 
-        function sendChip(el) {
-            inputEl.value = el.textContent;
-            sendMessage();
+        function sendPromptPreset(preset) {
+            inputEl.value = preset;
+            sendChatMessage();
         }
 
-        // ── Core send ─────────────────────────────────────────────
-        async function sendMessage() {
+        // ── Chat Flow ─────────────────────────────────────────────
+        async function sendChatMessage() {
             const text = inputEl.value.trim();
             if (!text) return;
 
-            // If session isn't ready yet, retry init
+            if (welcomeScreen) {
+                welcomeScreen.remove();
+            }
+
             if (!sessionId) {
                 await initSession();
                 if (!sessionId) {
-                    appendMsg('bot', '⚠️ Could not connect to server. Is Flask running?');
+                    appendMessageBubble('bot', '⚠️ Could not create session. Check Flask server connection.');
                     return;
                 }
             }
 
-            appendMsg('user', text);
+            appendMessageBubble('user', text);
             inputEl.value = '';
             inputEl.style.height = 'auto';
-            charHint.textContent = '';
+            charCounter.textContent = '0/500';
             sendBtn.disabled = true;
 
-            const typingRow = appendTyping();
+            const typingBubble = appendTypingIndicator();
 
             try {
-                const res = await fetch('/api/chat', {          // ✅ fixed endpoint
+                const res = await fetch('/api/chat', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        session_id: sessionId,                  // ✅ added session_id
+                        session_id: sessionId,
                         message: text
                     })
                 });
 
-                if (!res.ok) throw new Error(`Server error ${res.status}`);
+                if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
                 const data = await res.json();
-                typingRow.remove();
-                appendMsg('bot', data.answer ?? 'No response received.');  // ✅ fixed key
+                typingBubble.remove();
+
+                appendMessageBubble('bot', data.answer || 'I am sorry, I received an empty response.', data.sources);
             } catch (err) {
-                typingRow.remove();
-                appendMsg('bot', `⚠️ ${err.message || 'Could not reach the server.'}`);
+                typingBubble.remove();
+                appendMessageBubble('bot', `⚠️ Request failed: ${err.message || 'Server connection timed out.'}`);
             } finally {
-                sendBtn.disabled = false;
                 inputEl.focus();
             }
         }
 
-        // ── Render bubble ─────────────────────────────────────────
-        function appendMsg(role, text) {
-            const welcome = messagesEl.querySelector('.welcome');
-            if (welcome) welcome.remove();
+        async function resetChatSession() {
+            if (!sessionId) return;
+            try {
+                const res = await fetch('/api/reset', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: sessionId })
+                });
+                const data = await res.json();
+                sessionId = data.session_id;
 
+                messagesEl.innerHTML = '';
+                // Append welcome screen again
+                messagesEl.appendChild(welcomeScreen);
+                console.log('[ShopBot] Session reset. New ID:', sessionId);
+            } catch (err) {
+                console.error('[ShopBot] Failed to reset session:', err);
+            }
+        }
+
+        // ── Rendering Message Bubbles ──
+        function appendMessageBubble(role, text, sources = []) {
             const row = document.createElement('div');
-            row.className = `msg-row ${role}`;
+            row.className = `message-row ${role}`;
 
             const av = document.createElement('div');
-            av.className = `avatar ${role}`;
-            av.textContent = role === 'bot' ? '🛍' : 'U';
+            av.className = `message-avatar ${role}`;
+            av.textContent = role === 'bot' ? '🤖' : 'U';
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'message-content-wrapper';
 
             const bubble = document.createElement('div');
-            bubble.className = 'bubble';
-            bubble.innerHTML = formatText(text);
+            bubble.className = 'message-bubble';
+            bubble.innerHTML = parseMarkdownToHtml(text);
+            wrapper.appendChild(bubble);
+
+            // Add sources if any
+            if (role === 'bot' && sources && sources.length > 0) {
+                const sourcesContainer = document.createElement('div');
+                sourcesContainer.className = 'message-sources';
+                sources.forEach(src => {
+                    const srcCard = document.createElement('div');
+                    srcCard.className = 'source-card';
+                    srcCard.onclick = () => showProductDetails(src);
+                    srcCard.innerHTML = `
+                        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                        <span>${src.name}</span>
+                    `;
+                    sourcesContainer.appendChild(srcCard);
+                });
+                wrapper.appendChild(sourcesContainer);
+            }
 
             row.appendChild(av);
-            row.appendChild(bubble);
+            row.appendChild(wrapper);
             messagesEl.appendChild(row);
-            scrollBottom();
+            messagesEl.scrollTop = messagesEl.scrollHeight;
             return row;
         }
 
-        // ── Typing indicator ──────────────────────────────────────
-        function appendTyping() {
+        function appendTypingIndicator() {
             const row = document.createElement('div');
-            row.className = 'msg-row bot';
+            row.className = 'message-row bot';
 
             const av = document.createElement('div');
-            av.className = `avatar bot`;
-            av.textContent = '🛍';
+            av.className = 'message-avatar bot';
+            av.textContent = '🤖';
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'message-content-wrapper';
 
             const bubble = document.createElement('div');
-            bubble.className = 'bubble';
+            bubble.className = 'typing-bubble';
+            bubble.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
 
-            const dots = document.createElement('div');
-            dots.className = 'typing-indicator';
-            dots.innerHTML = '<span></span><span></span><span></span>';
-            bubble.appendChild(dots);
-
+            wrapper.appendChild(bubble);
             row.appendChild(av);
-            row.appendChild(bubble);
+            row.appendChild(wrapper);
             messagesEl.appendChild(row);
-            scrollBottom();
+            messagesEl.scrollTop = messagesEl.scrollHeight;
             return row;
         }
 
-        // ── Formatter ─────────────────────────────────────────────
-        function formatText(text) {
+        // Markdown formatter supporting bold, lists, tables, headers, and simple line breaks
+        function parseMarkdownToHtml(text) {
             let s = text
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;');
-            s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-            s = s.split(/\n{2,}/).map(p =>
-                `<p>${p.replace(/\n/g, '<br>')}</p>`
-            ).join('');
+
+            // Headers: ### Header -> h3
+            s = s.replace(/^###\s+(.*?)$/gm, '<h3>$1</h3>');
+
+            // Bold: **text** -> strong
+            s = s.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+            // Handle markdown tables
+            const lines = s.split('\n');
+            let inTable = false;
+            let tableHtml = '';
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (line.startsWith('|') && line.endsWith('|')) {
+                    if (!inTable) {
+                        inTable = true;
+                        tableHtml = '<div style="overflow-x:auto; margin-bottom: 12px;"><table style="width:100%; border-collapse: collapse; margin-top: 8px; border: 1px solid var(--panel-border); font-size: 13px;">';
+                    }
+                    
+                    // Skip divider rows e.g. |---|---|
+                    if (line.includes('---')) {
+                        continue;
+                    }
+
+                    const cells = line.split('|').slice(1, -1).map(c => c.trim());
+                    const cellTag = tableHtml.includes('<thead>') ? 'td' : 'th';
+                    
+                    if (cellTag === 'th' && !tableHtml.includes('</thead>')) {
+                        tableHtml += '<thead><tr style="background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--panel-border);">';
+                        cells.forEach(c => tableHtml += `<th style="padding: 8px 12px; text-align: left; font-weight: 600;">${c}</th>`);
+                        tableHtml += '</tr></thead><tbody>';
+                    } else {
+                        tableHtml += '<tr style="border-bottom: 1px solid rgba(255,255,255,0.03);">';
+                        cells.forEach(c => tableHtml += `<td style="padding: 8px 12px;">${c}</td>`);
+                        tableHtml += '</tr>';
+                    }
+                } else {
+                    if (inTable) {
+                        inTable = false;
+                        tableHtml += '</tbody></table></div>';
+                        lines[i] = tableHtml + '\n' + lines[i];
+                    }
+                }
+            }
+            if (inTable) {
+                tableHtml += '</tbody></table></div>';
+                s = lines.join('\n') + tableHtml;
+            } else {
+                s = lines.join('\n');
+            }
+
+            // Unordered list items: * item or - item
+            s = s.replace(/^\s*[-*]\s+(.*?)$/gm, '<li>$1</li>');
+            // Wrap sets of <li> elements in <ul>
+            s = s.replace(/(<li>.*?<\/li>)+/gs, match => `<ul style="list-style-type: disc; margin-bottom: 12px; padding-left: 20px;">${match}</ul>`);
+
+            // Convert paragraphs
+            s = s.split(/\n{2,}/).map(p => {
+                if (p.trim().startsWith('<h') || p.trim().startsWith('<u') || p.trim().startsWith('<div')) {
+                    return p;
+                }
+                return `<p>${p.replace(/\n/g, '<br>')}</p>`;
+            }).join('');
+
             return s;
         }
 
-        function scrollBottom() {
-            messagesEl.scrollTop = messagesEl.scrollHeight;
+        // ── Modal Details Dialog ──────────────────────────────────
+        function showProductDetails(product) {
+            selectedProductForModal = product;
+            mBrand.textContent = product.brand || 'No Brand';
+            mName.textContent = product.name || 'Unnamed Product';
+
+            const priceNum = parseFloat(product.price);
+            mPrice.textContent = isNaN(priceNum) ? (product.price || 'N/A') : `$${priceNum.toFixed(2)}`;
+
+            const stockNum = parseInt(product.stock);
+            if (isNaN(stockNum) || stockNum <= 0) {
+                mStock.textContent = 'Out of Stock';
+                mStock.className = 'modal-stock-badge out-of-stock';
+            } else {
+                mStock.textContent = `${stockNum} In Stock`;
+                mStock.className = 'modal-stock-badge';
+            }
+
+            const ratingVal = parseFloat(product.rating) || 0;
+            if (ratingVal > 0) {
+                mRatingScore.innerHTML = `${ratingVal.toFixed(1)} <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`;
+                mRatingScore.style.display = 'flex';
+            } else {
+                mRatingScore.style.display = 'none';
+            }
+
+            mReviews.textContent = product.reviews ? `Based on ${product.reviews} customer reviews` : 'No review ratings yet';
+            mCat.textContent = product.category || 'General';
+            mSubcat.textContent = product.subcategory || 'General';
+            mDesc.textContent = product.description || 'No product description available.';
+
+            detailsModal.classList.add('active');
         }
+
+        function hideProductModal() {
+            detailsModal.classList.remove('active');
+            selectedProductForModal = null;
+        }
+
+        function closeProductModal(event) {
+            if (event.target === detailsModal) {
+                hideProductModal();
+            }
+        }
+
+        function askAboutProductFromModal() {
+            if (!selectedProductForModal) return;
+            const name = selectedProductForModal.name;
+            hideProductModal();
+            inputEl.value = `Tell me more details about the ${name}`;
+            inputEl.focus();
+            inputEl.style.height = 'auto';
+            inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + 'px';
+            sendBtn.disabled = false;
+            switchMobileTab('chat');
+        }
+
+        // On Page Load
+        initSession();
+        fetchCatalog();
     </script>
 </body>
 

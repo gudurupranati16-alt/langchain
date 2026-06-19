@@ -1,5 +1,4 @@
 import os
-import pickle
 from langchain_community.vectorstores import FAISS
 from langchain_community.embeddings import HuggingFaceEmbeddings
 from data_loader import load_product_documents, split_documents
@@ -9,20 +8,25 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_PATH = os.path.join(BASE_DIR, "../data/products.csv")
 INDEX_PATH = os.path.join(BASE_DIR, "../faiss_index")
 
-# Embedding model (runs locally, no API key needed)
+# Embedding model
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+
+# Singleton — loaded once, reused forever
+_embeddings = None
 
 
 def get_embeddings():
-    """Load HuggingFace embedding model."""
-    print("[VectorStore] Loading embedding model...")
-    embeddings = HuggingFaceEmbeddings(
-        model_name=EMBEDDING_MODEL,
-        model_kwargs={"device": "cpu"},
-        encode_kwargs={"normalize_embeddings": True},
-    )
-    print("[VectorStore] Embedding model ready.")
-    return embeddings
+    """Load HuggingFace embedding model once and cache it globally."""
+    global _embeddings
+    if _embeddings is None:
+        print("[VectorStore] Loading embedding model...")
+        _embeddings = HuggingFaceEmbeddings(
+            model_name=EMBEDDING_MODEL,
+            model_kwargs={"device": "cpu"},
+            encode_kwargs={"normalize_embeddings": True},
+        )
+        print("[VectorStore] Embedding model ready.")
+    return _embeddings
 
 
 def build_vectorstore(force_rebuild: bool = False) -> FAISS:
@@ -65,11 +69,11 @@ def get_retriever(vectorstore: FAISS, k: int = 4):
     MMR (Maximal Marginal Relevance) reduces duplicate results.
     """
     retriever = vectorstore.as_retriever(
-        search_type="mmr",          # diversity-aware retrieval
+        search_type="mmr",
         search_kwargs={
-            "k": k,                 # top results to return
-            "fetch_k": k * 3,       # candidate pool for MMR
-            "lambda_mult": 0.7,     # 1.0 = pure similarity, 0.0 = pure diversity
+            "k": k,
+            "fetch_k": k * 3,
+            "lambda_mult": 0.7,
         }
     )
     print(f"[VectorStore] Retriever ready (MMR, k={k})")
@@ -77,7 +81,6 @@ def get_retriever(vectorstore: FAISS, k: int = 4):
 
 
 if __name__ == "__main__":
-    # Standalone test
     vs = build_vectorstore(force_rebuild=True)
     retriever = get_retriever(vs)
 
