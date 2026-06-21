@@ -33,6 +33,9 @@
             --radius-md: 12px;
             --radius-sm: 8px;
             --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --green: #10b981;
+            --amber: #f59e0b;
+            --red: #ef4444;
         }
 
         html,
@@ -47,19 +50,26 @@
             overflow: hidden;
         }
 
+        :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+            border-radius: 4px;
+        }
+
         /* ── App Layout ── */
         .app-container {
             display: flex;
+            flex-direction: column;
             height: 100vh;
             width: 100vw;
             position: relative;
         }
 
-        /* Sidebar: Product Catalog */
+        /* Sidebar: Product Catalog (now a full-width tab panel) */
         .catalog-sidebar {
-            width: 380px;
+            width: 100%;
+            height: calc(100vh - 52px);
             background: var(--panel-bg);
-            border-right: 1px solid var(--panel-border);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
             display: flex;
@@ -69,19 +79,61 @@
             z-index: 20;
         }
 
-        /* Main Chat Window */
+        /* Main Chat Window (toggled in as the second tab panel) */
         .chat-main {
-            flex: 1;
-            display: flex;
+            width: 100%;
+            height: calc(100vh - 52px);
+            position: absolute;
+            top: 52px;
+            left: 0;
+            display: none;
             flex-direction: column;
-            height: 100%;
-            position: relative;
             background: rgba(9, 8, 15, 0.2);
+            overflow: hidden;
         }
 
-        /* Mobile View Toggle */
-        .mobile-tabs {
+        .app-container.show-chat .chat-main {
+            display: flex;
+        }
+
+        .app-container.show-chat .catalog-sidebar {
             display: none;
+        }
+
+        /* Ambient floating gradient orb */
+        .chat-main::before {
+            content: '';
+            position: absolute;
+            top: -28%;
+            left: 50%;
+            width: 920px;
+            height: 920px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.55) 0%, rgba(79, 70, 229, 0.22) 38%, transparent 70%);
+            border-radius: 50%;
+            opacity: 0.16;
+            filter: blur(70px);
+            transform: translateX(-50%);
+            animation: floatOrb 22s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes floatOrb {
+
+            0%,
+            100% {
+                transform: translate(-50%, 0) scale(1);
+            }
+
+            50% {
+                transform: translate(-44%, 6%) scale(1.1);
+            }
+        }
+
+        /* View Tabs: switches between Catalog and Chat Hub panels */
+        .mobile-tabs {
+            display: flex;
+            flex-shrink: 0;
             width: 100%;
             height: 52px;
             border-bottom: 1px solid var(--panel-border);
@@ -133,6 +185,16 @@
             color: var(--text-secondary);
         }
 
+        .catalog-stats-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px 4px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 8px;
+            letter-spacing: 0.1px;
+        }
+
         .search-container {
             margin-top: 16px;
             position: relative;
@@ -165,6 +227,78 @@
             width: 16px;
             height: 16px;
             pointer-events: none;
+        }
+
+        /* ── Sidebar: Categories Chips ── */
+        .categories-container {
+            padding: 16px 24px 8px 24px;
+            border-bottom: 1px solid var(--panel-border);
+            background: rgba(10, 8, 18, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .categories-container .filter-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+        }
+
+        .categories-chips {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .categories-chips::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        .categories-chips::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .categories-chips::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 2px;
+        }
+
+        .category-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--panel-border);
+            border-radius: 99px;
+            color: var(--text-secondary);
+            font-size: 12.5px;
+            font-weight: 500;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: var(--transition);
+            user-select: none;
+        }
+
+        .category-chip:hover {
+            background: rgba(255, 255, 255, 0.07);
+            color: var(--text-primary);
+            border-color: rgba(99, 102, 241, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .category-chip.active {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            border-color: var(--accent);
+            color: #ffffff;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
         }
 
         /* ── Sidebar: Filters ── */
@@ -243,9 +377,10 @@
             flex: 1;
             overflow-y: auto;
             padding: 16px 24px;
-            display: flex;
-            flex-direction: column;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
             gap: 12px;
+            align-content: start;
         }
 
         .product-list::-webkit-scrollbar {
@@ -261,6 +396,18 @@
             border-radius: 4px;
         }
 
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
         .catalog-card {
             background: rgba(255, 255, 255, 0.02);
             border: 1px solid rgba(255, 255, 255, 0.04);
@@ -273,6 +420,8 @@
             gap: 8px;
             position: relative;
             overflow: hidden;
+            opacity: 0;
+            animation: fadeSlideIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
         .catalog-card::before {
@@ -289,8 +438,9 @@
 
         .catalog-card:hover {
             background: rgba(255, 255, 255, 0.04);
-            border-color: rgba(99, 102, 241, 0.2);
+            border-color: rgba(99, 102, 241, 0.25);
             transform: translateY(-2px);
+            box-shadow: 0 10px 26px -10px rgba(99, 102, 241, 0.5), 0 0 0 1px rgba(99, 102, 241, 0.12);
         }
 
         .catalog-card:hover::before {
@@ -302,6 +452,36 @@
             justify-content: space-between;
             align-items: flex-start;
             gap: 8px;
+        }
+
+        .catalog-pname-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 7px;
+            min-width: 0;
+        }
+
+        .stock-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-top: 4px;
+        }
+
+        .stock-dot.in-stock {
+            background: var(--green);
+            box-shadow: 0 0 6px rgba(16, 185, 129, 0.7);
+        }
+
+        .stock-dot.low-stock {
+            background: var(--amber);
+            box-shadow: 0 0 6px rgba(245, 158, 11, 0.7);
+        }
+
+        .stock-dot.out-of-stock {
+            background: var(--red);
+            box-shadow: 0 0 6px rgba(239, 68, 68, 0.7);
         }
 
         .catalog-pname {
@@ -433,6 +613,7 @@
         }
 
         .empty-catalog {
+            grid-column: 1 / -1;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -462,6 +643,7 @@
             -webkit-backdrop-filter: blur(10px);
             background: rgba(9, 8, 15, 0.6);
             z-index: 10;
+            position: relative;
         }
 
         .chat-header-left {
@@ -569,6 +751,8 @@
             flex-direction: column;
             gap: 24px;
             scroll-behavior: smooth;
+            position: relative;
+            z-index: 1;
         }
 
         .messages-container::-webkit-scrollbar {
@@ -590,6 +774,38 @@
             margin: 40px auto;
             text-align: center;
             animation: slideInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        .welcome-logo {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 22px;
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            border-radius: 17px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: logoPulse 2.6s ease-in-out infinite;
+        }
+
+        .welcome-logo svg {
+            width: 28px;
+            height: 28px;
+            fill: #ffffff;
+        }
+
+        @keyframes logoPulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.45);
+            }
+
+            70% {
+                box-shadow: 0 0 0 16px rgba(99, 102, 241, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(99, 102, 241, 0);
+            }
         }
 
         .welcome-screen h2 {
@@ -626,12 +842,46 @@
             display: flex;
             flex-direction: column;
             gap: 4px;
+            opacity: 0;
+            animation: slideInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .prompt-chip:nth-child(1) {
+            animation-delay: 0.1s;
+        }
+
+        .prompt-chip:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .prompt-chip:nth-child(3) {
+            animation-delay: 0.3s;
+        }
+
+        .prompt-chip:nth-child(4) {
+            animation-delay: 0.4s;
         }
 
         .prompt-chip:hover {
             background: rgba(99, 102, 241, 0.08);
             border-color: rgba(99, 102, 241, 0.3);
             transform: translateY(-2px);
+            box-shadow: 0 8px 20px -8px rgba(99, 102, 241, 0.4);
+        }
+
+        .prompt-chip-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .chip-accent-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background: linear-gradient(135deg, #a5b4fc, #6366f1);
+            box-shadow: 0 0 8px rgba(99, 102, 241, 0.6);
         }
 
         .prompt-chip-title {
@@ -643,6 +893,7 @@
         .prompt-chip-desc {
             font-size: 11.5px;
             color: var(--text-secondary);
+            padding-left: 15px;
         }
 
         /* ── Message Bubble Elements ── */
@@ -686,10 +937,17 @@
             color: var(--accent);
         }
 
+        .message-avatar.bot svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
         .message-content-wrapper {
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 6px;
+            min-width: 0;
         }
 
         .message-bubble {
@@ -711,6 +969,60 @@
             border: 1px solid var(--panel-border);
             color: var(--text-primary);
             border-top-left-radius: 4px;
+        }
+
+        /* Message meta: timestamp + copy */
+        .message-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 4px;
+            min-height: 20px;
+        }
+
+        .message-row.user .message-meta {
+            justify-content: flex-end;
+        }
+
+        .message-timestamp {
+            font-size: 10.5px;
+            color: var(--text-muted);
+        }
+
+        .copy-msg-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 5px;
+            cursor: pointer;
+            opacity: 0;
+            transition: var(--transition);
+        }
+
+        .copy-msg-btn svg {
+            width: 12px;
+            height: 12px;
+            fill: currentColor;
+        }
+
+        .message-row.bot:hover .copy-msg-btn,
+        .copy-msg-btn:focus-visible {
+            opacity: 1;
+        }
+
+        .copy-msg-btn:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-primary);
+        }
+
+        .copy-msg-btn.copied {
+            color: #34d399;
+            opacity: 1;
         }
 
         /* Markdown Parsing Styles */
@@ -760,7 +1072,7 @@
             transition: var(--transition);
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
         }
 
         .source-card:hover {
@@ -773,6 +1085,21 @@
             width: 12px;
             height: 12px;
             fill: currentColor;
+            flex-shrink: 0;
+        }
+
+        .source-sep {
+            color: var(--text-muted);
+        }
+
+        .source-price {
+            color: #818cf8;
+            font-weight: 700;
+        }
+
+        .source-rating {
+            color: #fbbf24;
+            font-weight: 600;
         }
 
         /* ── Chat: Input Panel ── */
@@ -782,6 +1109,18 @@
             border-top: 1px solid var(--panel-border);
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
+            position: relative;
+            z-index: 1;
+        }
+
+        .chat-input-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.55), transparent);
         }
 
         .input-bar-container {
@@ -847,11 +1186,28 @@
             transform: scale(1.03);
         }
 
+        .send-message-btn.active:not(:disabled) {
+            animation: sendPulse 1.8s ease-in-out infinite;
+        }
+
+        @keyframes sendPulse {
+
+            0%,
+            100% {
+                box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+            }
+
+            50% {
+                box-shadow: 0 2px 18px rgba(99, 102, 241, 0.65);
+            }
+        }
+
         .send-message-btn:disabled {
             background: rgba(255, 255, 255, 0.05);
             color: var(--text-muted);
             cursor: not-allowed;
             box-shadow: none;
+            animation: none;
         }
 
         .send-message-btn svg {
@@ -899,10 +1255,14 @@
         }
 
         @keyframes typingBounce {
-            0%, 60%, 100% {
+
+            0%,
+            60%,
+            100% {
                 transform: translateY(0);
                 opacity: 0.4;
             }
+
             30% {
                 transform: translateY(-4px);
                 opacity: 1;
@@ -1172,43 +1532,22 @@
                 opacity: 0;
                 transform: translateY(12px);
             }
+
             to {
                 opacity: 1;
                 transform: translateY(0);
             }
         }
 
-        /* ── Responsive Styling ── */
-        @media (max-width: 900px) {
-            .mobile-tabs {
-                display: flex;
-            }
+        @media (prefers-reduced-motion: reduce) {
 
-            .app-container {
-                flex-direction: column;
-            }
-
-            .catalog-sidebar {
-                width: 100%;
-                height: calc(100vh - 52px);
-                border-right: none;
-            }
-
-            .chat-main {
-                width: 100%;
-                height: calc(100vh - 52px);
-                position: absolute;
-                top: 52px;
-                left: 0;
-                display: none;
-            }
-
-            .app-container.show-chat .chat-main {
-                display: flex;
-            }
-
-            .app-container.show-chat .catalog-sidebar {
-                display: none;
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.001ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.001ms !important;
+                scroll-behavior: auto !important;
             }
         }
     </style>
@@ -1221,13 +1560,15 @@
         <div class="mobile-tabs">
             <button class="mobile-tab-btn active" id="tab-catalog-btn" onclick="switchMobileTab('catalog')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z" />
+                    <path
+                        d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z" />
                 </svg>
                 Catalog
             </button>
             <button class="mobile-tab-btn" id="tab-chat-btn" onclick="switchMobileTab('chat')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z" />
+                    <path
+                        d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z" />
                 </svg>
                 Chat Hub
             </button>
@@ -1238,11 +1579,22 @@
             <div class="sidebar-header">
                 <h2>Product Catalog</h2>
                 <p id="catalog-count-label">Loading products...</p>
+                <div class="catalog-stats-row" id="catalog-stats-row"></div>
                 <div class="search-container">
                     <svg class="search-icon" viewBox="0 0 24 24">
-                        <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                        <path
+                            d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
                     </svg>
-                    <input type="text" class="search-input" id="catalog-search" placeholder="Search catalog..." oninput="debounceSearch()" />
+                    <input type="text" class="search-input" id="catalog-search" placeholder="Search catalog..."
+                        oninput="debounceSearch()" />
+                </div>
+            </div>
+
+            <!-- Categories Chips Scroll -->
+            <div class="categories-container">
+                <span class="filter-label">Browse by Category</span>
+                <div class="categories-chips" id="categories-chips-container">
+                    <!-- Dynamically populated category chips -->
                 </div>
             </div>
 
@@ -1250,24 +1602,17 @@
             <div class="filter-panel">
                 <div class="filter-row">
                     <div class="filter-item">
-                        <span class="filter-label">Category</span>
-                        <select class="filter-select" id="filter-category" onchange="resetPageAndFetch()">
-                            <option value="">All Categories</option>
-                        </select>
-                    </div>
-                    <div class="filter-item">
                         <span class="filter-label">Brand</span>
                         <select class="filter-select" id="filter-brand" onchange="resetPageAndFetch()">
                             <option value="">All Brands</option>
                         </select>
                     </div>
-                </div>
-                <div class="filter-row">
                     <div class="filter-item">
                         <span class="filter-label">Max Price</span>
                         <div class="price-input-container">
                             <span class="price-input-prefix">$</span>
-                            <input type="number" class="price-input" id="filter-price" placeholder="Limit..." min="0" oninput="debounceSearch()" />
+                            <input type="number" class="price-input" id="filter-price" placeholder="Limit..." min="0"
+                                oninput="debounceSearch()" />
                         </div>
                     </div>
                 </div>
@@ -1293,7 +1638,8 @@
                 <div class="chat-header-left">
                     <div class="chat-logo">
                         <svg viewBox="0 0 24 24">
-                            <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-1 14H5l3.5-4.5 2.5 3 3.5-4.5L19 18zm0-10H5V6h14v2z" />
+                            <path
+                                d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-1 14H5l3.5-4.5 2.5 3 3.5-4.5L19 18zm0-10H5V6h14v2z" />
                         </svg>
                     </div>
                     <div class="chat-title">
@@ -1311,7 +1657,8 @@
                 <div class="chat-header-actions">
                     <button class="reset-btn" onclick="resetChatSession()" title="Reset Session memory">
                         <svg viewBox="0 0 24 24">
-                            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+                            <path
+                                d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
                         </svg>
                         Reset Session
                     </button>
@@ -1321,23 +1668,45 @@
             <!-- Messages Window -->
             <div class="messages-container" id="chat-messages-container">
                 <div class="welcome-screen" id="welcome-screen">
+                    <div class="welcome-logo" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <path
+                                d="M7 4V2a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v2h3a1 1 0 0 1 1 1v15a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1h3zM9 3v1h6V3H9zM5 7v13h14V7H5zm5 3v2a1 1 0 1 1-2 0V8h2v2zm6 0v2a1 1 0 1 1-2 0V8h2v2z" />
+                        </svg>
+                    </div>
                     <h2>Meet Your Shopping Assistant</h2>
-                    <p>Find catalog products, query pricing, view specifications, and compare items instantly using natural language chat.</p>
+                    <p>Find catalog products, query pricing, view specifications, and compare items instantly using
+                        natural language chat.</p>
                     <div class="prompt-chips-grid">
-                        <div class="prompt-chip" onclick="sendPromptPreset('What running shoes do you have under $150?')">
-                            <span class="prompt-chip-title">👟 Budget Athletic Shoes</span>
+                        <div class="prompt-chip"
+                            onclick="sendPromptPreset('What running shoes do you have under $150?')">
+                            <div class="prompt-chip-title-row">
+                                <span class="chip-accent-dot"></span>
+                                <span class="prompt-chip-title">👟 Budget Athletic Shoes</span>
+                            </div>
                             <span class="prompt-chip-desc">Find athletic running shoes under $150</span>
                         </div>
-                        <div class="prompt-chip" onclick="sendPromptPreset('What laptops do you recommend with the highest rating?')">
-                            <span class="prompt-chip-title">💻 High-End Laptops</span>
+                        <div class="prompt-chip"
+                            onclick="sendPromptPreset('What laptops do you recommend with the highest rating?')">
+                            <div class="prompt-chip-title-row">
+                                <span class="chip-accent-dot"></span>
+                                <span class="prompt-chip-title">💻 High-End Laptops</span>
+                            </div>
                             <span class="prompt-chip-desc">Show highly rated premium computers</span>
                         </div>
-                        <div class="prompt-chip" onclick="sendPromptPreset('Which products are currently in stock with rating above 4.5?')">
-                            <span class="prompt-chip-title">🔥 Best Sellers In Stock</span>
+                        <div class="prompt-chip"
+                            onclick="sendPromptPreset('Which products are currently in stock with rating above 4.5?')">
+                            <div class="prompt-chip-title-row">
+                                <span class="chip-accent-dot"></span>
+                                <span class="prompt-chip-title">🔥 Best Sellers In Stock</span>
+                            </div>
                             <span class="prompt-chip-desc">Filter by top stock and stars</span>
                         </div>
                         <div class="prompt-chip" onclick="sendPromptPreset('Compare phone brand features and pricing')">
-                            <span class="prompt-chip-title">📱 Smart Phone Comparison</span>
+                            <div class="prompt-chip-title-row">
+                                <span class="chip-accent-dot"></span>
+                                <span class="prompt-chip-title">📱 Smart Phone Comparison</span>
+                            </div>
                             <span class="prompt-chip-desc">Get a quick breakdown of phone models</span>
                         </div>
                     </div>
@@ -1348,8 +1717,10 @@
             <div class="chat-input-panel">
                 <div class="input-bar-container">
                     <div class="input-textarea-wrapper">
-                        <textarea class="chat-textarea" id="chat-user-input" rows="1" placeholder="Ask ShopBot about products, prices, ratings..." maxlength="500"></textarea>
-                        <button class="send-message-btn" id="chat-send-btn" onclick="sendChatMessage()" title="Send prompt" disabled>
+                        <textarea class="chat-textarea" id="chat-user-input" rows="1"
+                            placeholder="Ask ShopBot about products, prices, ratings..." maxlength="500"></textarea>
+                        <button class="send-message-btn" id="chat-send-btn" onclick="sendChatMessage()"
+                            title="Send prompt" disabled>
                             <svg viewBox="0 0 24 24">
                                 <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
                             </svg>
@@ -1389,7 +1760,8 @@
                     <div class="modal-rating-score" id="modal-rating-score">
                         4.5
                         <svg viewBox="0 0 24 24">
-                            <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+                            <path
+                                d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
                         </svg>
                     </div>
                     <div class="modal-rating-details" id="modal-reviews-label">Based on 0 reviews</div>
@@ -1416,7 +1788,8 @@
             <div class="modal-footer">
                 <button class="modal-ask-btn" id="modal-ask-btn" onclick="askAboutProductFromModal()">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z" />
+                        <path
+                            d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z" />
                     </svg>
                     Ask Chatbot about this product
                 </button>
@@ -1436,8 +1809,21 @@
         // Catalog Elements
         const catalogProductList = document.getElementById('catalog-product-list');
         const catalogCountLabel = document.getElementById('catalog-count-label');
+        const catalogStatsRow = document.getElementById('catalog-stats-row');
         const searchInput = document.getElementById('catalog-search');
-        const categoryFilter = document.getElementById('filter-category');
+        let selectedCategory = "";
+        const categoryIcons = {
+            "toys & games": "🎮",
+            "home & kitchen": "🍳",
+            "automotive": "🚗",
+            "sports & outdoors": "🏔️",
+            "electronics": "💻",
+            "grocery & gourmet": "🍎",
+            "books": "📚",
+            "clothing & accessories": "👕",
+            "beauty & personal care": "💄",
+            "office products": "📎"
+        };
         const brandFilter = document.getElementById('filter-brand');
         const priceFilter = document.getElementById('filter-price');
         const prevPageBtn = document.getElementById('prev-page-btn');
@@ -1466,11 +1852,43 @@
         let catalogProductsCache = [];
         let selectedProductForModal = null;
 
+        // ── Safe fetch helper ───────────────────────────────────────
+        // Reads the response as text first so a non-JSON reply (an HTML
+        // error page, a 404, a server crash trace, etc.) produces a clear,
+        // readable error instead of a cryptic "Unexpected token '<'" crash.
+        async function safeJsonFetch(url, options) {
+            let res;
+            try {
+                res = await fetch(url, options);
+            } catch (networkErr) {
+                throw new Error(`Could not reach ${url}. Is the backend server running? (${networkErr.message})`);
+            }
+
+            const raw = await res.text();
+            let data;
+            try {
+                data = raw ? JSON.parse(raw) : {};
+            } catch (parseErr) {
+                const snippet = raw.slice(0, 140).replace(/\s+/g, ' ').trim();
+                throw new Error(
+                    `Server returned a non-JSON response from ${url} (status ${res.status}). ` +
+                    `This usually means that API route isn't reachable — check that the backend is running and the route exists. ` +
+                    `Response started with: "${snippet}"`
+                );
+            }
+
+            if (!res.ok) {
+                const detail = data && (data.error || data.message);
+                throw new Error(`Request to ${url} failed (status ${res.status})${detail ? ': ' + detail : ''}`);
+            }
+
+            return data;
+        }
+
         // ── Session Init ──────────────────────────────────────────
         async function initSession() {
             try {
-                const res = await fetch('/api/session', { method: 'POST' });
-                const data = await res.json();
+                const data = await safeJsonFetch('/api/session', { method: 'POST' });
                 sessionId = data.session_id;
                 console.log('[ShopBot] Session initialized:', sessionId);
                 fetchHealthAndModel();
@@ -1481,8 +1899,7 @@
 
         async function fetchHealthAndModel() {
             try {
-                const res = await fetch('/api/health');
-                const data = await res.json();
+                const data = await safeJsonFetch('/api/health');
                 if (data.model) {
                     activeModelName = data.model;
                     document.getElementById('model-badge').textContent = data.model.toUpperCase();
@@ -1492,32 +1909,65 @@
             }
         }
 
+        // ── Stock + Rating helpers ──────────────────────────────────
+        function getStockInfo(stock) {
+            const n = parseInt(stock);
+            if (isNaN(n)) return null;
+            if (n <= 0) return { cls: 'out-of-stock', label: 'Out of stock' };
+            if (n < 5) return { cls: 'low-stock', label: `Only ${n} left in stock` };
+            return { cls: 'in-stock', label: 'In stock' };
+        }
+
+        function computeAvgRating(products) {
+            if (!products || products.length === 0) return '—';
+            const rated = products.filter(p => parseFloat(p.rating) > 0);
+            if (rated.length === 0) return '—';
+            const sum = rated.reduce((acc, p) => acc + parseFloat(p.rating), 0);
+            return (sum / rated.length).toFixed(1);
+        }
+
+        function updateStatsRow(total, categories, products) {
+            if (!catalogStatsRow) return;
+            const catCount = categories ? categories.length : 0;
+            const avg = computeAvgRating(products);
+            catalogStatsRow.textContent = `📦 ${total} products   •   🏷️ ${catCount} categories   •   ⭐ ${avg} avg rating`;
+        }
+
         // ── Catalog Fetching ──────────────────────────────────────
         async function fetchCatalog() {
             try {
                 const search = encodeURIComponent(searchInput.value);
-                const category = encodeURIComponent(categoryFilter.value);
+                const category = encodeURIComponent(selectedCategory);
                 const brand = encodeURIComponent(brandFilter.value);
                 const maxPrice = encodeURIComponent(priceFilter.value);
 
                 catalogProductList.innerHTML = '<div class="empty-catalog">Searching products...</div>';
 
                 const url = `/api/products?search=${search}&category=${category}&brand=${brand}&max_price=${maxPrice}&page=${catalogPage}&per_page=10`;
-                const res = await fetch(url);
-                const data = await res.json();
+                const data = await safeJsonFetch(url);
 
                 if (data.error) throw new Error(data.error);
 
                 catalogProductsCache = data.products || [];
                 totalProducts = data.total || 0;
 
-                // Populate filter dropdowns if they are empty
-                if (categoryFilter.options.length <= 1 && data.categories) {
+                // Populate category chips if container is empty
+                const chipsContainer = document.getElementById('categories-chips-container');
+                if (chipsContainer && chipsContainer.children.length === 0 && data.categories) {
+                    // Render "All Categories" chip first
+                    const allChip = document.createElement('button');
+                    allChip.className = 'category-chip active';
+                    allChip.innerHTML = `🌐 <span>All Categories</span>`;
+                    allChip.onclick = () => selectCategoryChip(allChip, "");
+                    chipsContainer.appendChild(allChip);
+
                     data.categories.forEach(c => {
-                        const opt = document.createElement('option');
-                        opt.value = c;
-                        opt.textContent = c;
-                        categoryFilter.appendChild(opt);
+                        const icon = categoryIcons[c.toLowerCase()] || "📦";
+                        const chip = document.createElement('button');
+                        chip.className = 'category-chip';
+                        chip.innerHTML = `${icon} <span>${c}</span>`;
+                        chip.onclick = () => selectCategoryChip(chip, c);
+                        chipsContainer.appendChild(chip);
                     });
                 }
                 // Rebuild brand filter options based on available brands
@@ -1536,12 +1986,14 @@
                 }
 
                 catalogCountLabel.textContent = `${totalProducts} products matching`;
+                updateStatsRow(totalProducts, data.categories, catalogProductsCache);
                 renderCatalogList(catalogProductsCache);
                 updatePaginationControls(data.page, data.per_page, totalProducts);
             } catch (err) {
                 console.error('Error fetching catalog:', err);
                 catalogProductList.innerHTML = `<div class="empty-catalog">⚠️ Failed to load catalog.<br>${err.message}</div>`;
                 catalogCountLabel.textContent = "Error loading catalog";
+                if (catalogStatsRow) catalogStatsRow.textContent = '';
             }
         }
 
@@ -1558,17 +2010,22 @@
             }
 
             catalogProductList.innerHTML = '';
-            products.forEach(p => {
+            products.forEach((p, idx) => {
                 const ratingNum = parseFloat(p.rating) || 0;
                 const formattedPrice = isNaN(p.price) ? p.price : `$${parseFloat(p.price).toFixed(2)}`;
+                const stockInfo = getStockInfo(p.stock);
 
                 const card = document.createElement('div');
                 card.className = 'catalog-card';
+                card.style.animationDelay = `${idx * 45}ms`;
                 card.onclick = () => showProductDetails(p);
 
                 card.innerHTML = `
                     <div class="catalog-card-header">
-                        <div class="catalog-pname">${p.name}</div>
+                        <div class="catalog-pname-row">
+                            ${stockInfo ? `<span class="stock-dot ${stockInfo.cls}" title="${stockInfo.label}"></span>` : ''}
+                            <div class="catalog-pname">${p.name}</div>
+                        </div>
                         <div class="catalog-pprice">${formattedPrice}</div>
                     </div>
                     <div class="catalog-pmeta">
@@ -1610,6 +2067,14 @@
             fetchCatalog();
         }
 
+        function selectCategoryChip(chipEl, categoryValue) {
+            const chips = document.querySelectorAll('.category-chip');
+            chips.forEach(c => c.classList.remove('active'));
+            chipEl.classList.add('active');
+            selectedCategory = categoryValue;
+            resetPageAndFetch();
+        }
+
         function debounceSearch() {
             clearTimeout(searchDebounceTimer);
             searchDebounceTimer = setTimeout(() => {
@@ -1624,6 +2089,7 @@
             inputEl.style.height = 'auto';
             inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + 'px';
             sendBtn.disabled = false;
+            sendBtn.classList.add('active');
             switchMobileTab('chat');
         }
 
@@ -1650,6 +2116,7 @@
             const len = inputEl.value.length;
             charCounter.textContent = `${len}/500`;
             sendBtn.disabled = (len === 0);
+            sendBtn.classList.toggle('active', len > 0);
         });
 
         inputEl.addEventListener('keydown', e => {
@@ -1686,11 +2153,12 @@
             inputEl.style.height = 'auto';
             charCounter.textContent = '0/500';
             sendBtn.disabled = true;
+            sendBtn.classList.remove('active');
 
             const typingBubble = appendTypingIndicator();
 
             try {
-                const res = await fetch('/api/chat', {
+                const data = await safeJsonFetch('/api/chat', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -1698,9 +2166,6 @@
                         message: text
                     })
                 });
-
-                if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
-                const data = await res.json();
                 typingBubble.remove();
 
                 appendMessageBubble('bot', data.answer || 'I am sorry, I received an empty response.', data.sources);
@@ -1715,12 +2180,11 @@
         async function resetChatSession() {
             if (!sessionId) return;
             try {
-                const res = await fetch('/api/reset', {
+                const data = await safeJsonFetch('/api/reset', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ session_id: sessionId })
                 });
-                const data = await res.json();
                 sessionId = data.session_id;
 
                 messagesEl.innerHTML = '';
@@ -1739,7 +2203,11 @@
 
             const av = document.createElement('div');
             av.className = `message-avatar ${role}`;
-            av.textContent = role === 'bot' ? '🤖' : 'U';
+            if (role === 'bot') {
+                av.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2a1 1 0 0 1 1 1v1.07A7.002 7.002 0 0 1 19 11v1h.5a1.5 1.5 0 0 1 0 3H19v.5A2.5 2.5 0 0 1 16.5 18h-9A2.5 2.5 0 0 1 5 15.5V15h-.5a1.5 1.5 0 0 1 0-3H5v-1a7.002 7.002 0 0 1 6-6.93V3a1 1 0 0 1 1-1zM9 11.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm6 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>';
+            } else {
+                av.textContent = 'U';
+            }
 
             const wrapper = document.createElement('div');
             wrapper.className = 'message-content-wrapper';
@@ -1749,6 +2217,35 @@
             bubble.innerHTML = parseMarkdownToHtml(text);
             wrapper.appendChild(bubble);
 
+            // Meta row: timestamp + copy button
+            const meta = document.createElement('div');
+            meta.className = 'message-meta';
+
+            const ts = document.createElement('span');
+            ts.className = 'message-timestamp';
+            ts.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            meta.appendChild(ts);
+
+            if (role === 'bot') {
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'copy-msg-btn';
+                copyBtn.title = 'Copy response';
+                copyBtn.setAttribute('aria-label', 'Copy response to clipboard');
+                copyBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>';
+                copyBtn.onclick = () => {
+                    navigator.clipboard.writeText(text).then(() => {
+                        copyBtn.classList.add('copied');
+                        copyBtn.title = 'Copied!';
+                        setTimeout(() => {
+                            copyBtn.classList.remove('copied');
+                            copyBtn.title = 'Copy response';
+                        }, 1500);
+                    }).catch(() => { });
+                };
+                meta.appendChild(copyBtn);
+            }
+            wrapper.appendChild(meta);
+
             // Add sources if any
             if (role === 'bot' && sources && sources.length > 0) {
                 const sourcesContainer = document.createElement('div');
@@ -1757,9 +2254,21 @@
                     const srcCard = document.createElement('div');
                     srcCard.className = 'source-card';
                     srcCard.onclick = () => showProductDetails(src);
+
+                    const priceNum = parseFloat(src.price);
+                    const ratingNum = parseFloat(src.rating);
+                    let extra = '';
+                    if (!isNaN(priceNum)) {
+                        extra += `<span class="source-sep">·</span><span class="source-price">$${priceNum.toFixed(2)}</span>`;
+                    }
+                    if (!isNaN(ratingNum) && ratingNum > 0) {
+                        extra += `<span class="source-sep">·</span><span class="source-rating">⭐ ${ratingNum.toFixed(1)}</span>`;
+                    }
+
                     srcCard.innerHTML = `
                         <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
-                        <span>${src.name}</span>
+                        <span class="source-name">${src.name}</span>
+                        ${extra}
                     `;
                     sourcesContainer.appendChild(srcCard);
                 });
@@ -1779,7 +2288,7 @@
 
             const av = document.createElement('div');
             av.className = 'message-avatar bot';
-            av.textContent = '🤖';
+            av.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2a1 1 0 0 1 1 1v1.07A7.002 7.002 0 0 1 19 11v1h.5a1.5 1.5 0 0 1 0 3H19v.5A2.5 2.5 0 0 1 16.5 18h-9A2.5 2.5 0 0 1 5 15.5V15h-.5a1.5 1.5 0 0 1 0-3H5v-1a7.002 7.002 0 0 1 6-6.93V3a1 1 0 0 1 1-1zM9 11.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm6 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>';
 
             const wrapper = document.createElement('div');
             wrapper.className = 'message-content-wrapper';
@@ -1821,38 +2330,37 @@
                         inTable = true;
                         tableHtml = '<div style="overflow-x:auto; margin-bottom: 12px;"><table style="width:100%; border-collapse: collapse; margin-top: 8px; border: 1px solid var(--panel-border); font-size: 13px;">';
                     }
-                    
-                    // Skip divider rows e.g. |---|---|
-                    if (line.includes('---')) {
-                        continue;
-                    }
 
-                    const cells = line.split('|').slice(1, -1).map(c => c.trim());
-                    const cellTag = tableHtml.includes('<thead>') ? 'td' : 'th';
-                    
-                    if (cellTag === 'th' && !tableHtml.includes('</thead>')) {
-                        tableHtml += '<thead><tr style="background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--panel-border);">';
-                        cells.forEach(c => tableHtml += `<th style="padding: 8px 12px; text-align: left; font-weight: 600;">${c}</th>`);
-                        tableHtml += '</tr></thead><tbody>';
-                    } else {
-                        tableHtml += '<tr style="border-bottom: 1px solid rgba(255,255,255,0.03);">';
-                        cells.forEach(c => tableHtml += `<td style="padding: 8px 12px;">${c}</td>`);
-                        tableHtml += '</tr>';
+                    // Skip divider rows e.g. |---|---|
+                    if (!line.includes('---')) {
+                        const cells = line.split('|').slice(1, -1).map(c => c.trim());
+                        const isHeader = !tableHtml.includes('</thead>');
+
+                        if (isHeader) {
+                            tableHtml += '<thead><tr style="background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--panel-border);">';
+                            cells.forEach(c => tableHtml += `<th style="padding: 8px 12px; text-align: left; font-weight: 600;">${c}</th>`);
+                            tableHtml += '</tr></thead><tbody>';
+                        } else {
+                            tableHtml += '<tr style="border-bottom: 1px solid rgba(255,255,255,0.03);">';
+                            cells.forEach(c => tableHtml += `<td style="padding: 8px 12px;">${c}</td>`);
+                            tableHtml += '</tr>';
+                        }
                     }
+                    lines[i] = ''; // Clear original table markup lines
                 } else {
                     if (inTable) {
                         inTable = false;
                         tableHtml += '</tbody></table></div>';
                         lines[i] = tableHtml + '\n' + lines[i];
+                        tableHtml = ''; // Reset table string
                     }
                 }
             }
             if (inTable) {
                 tableHtml += '</tbody></table></div>';
-                s = lines.join('\n') + tableHtml;
-            } else {
-                s = lines.join('\n');
+                lines.push(tableHtml);
             }
+            s = lines.filter(l => l !== '').join('\n');
 
             // Unordered list items: * item or - item
             s = s.replace(/^\s*[-*]\s+(.*?)$/gm, '<li>$1</li>');
@@ -1924,6 +2432,7 @@
             inputEl.style.height = 'auto';
             inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + 'px';
             sendBtn.disabled = false;
+            sendBtn.classList.add('active');
             switchMobileTab('chat');
         }
 
