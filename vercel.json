@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "src/app.py",
+      "use": "@vercel/python",
+      "config": {
+        "maxLambdaSize": "250mb"
+      }
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "src/app.py"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/refresh",
+      "schedule": "0 0 * * *"
+    }
+  ],
+  "env": {
+    "CEREBRAS_BASE_URL": "https://api.cerebras.ai/v1",
+    "MODEL_NAME": "gpt-oss-120b",
+    "SUPABASE_URL": "https://umtvkwpojqaiyahekrfr.supabase.co",
+    "SUPABASE_BUCKET": "shopbot-index"
+  }
+}
