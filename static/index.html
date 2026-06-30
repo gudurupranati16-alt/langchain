@@ -2143,8 +2143,8 @@
             if (!sessionId) {
                 await initSession();
                 if (!sessionId) {
-                    appendMessageBubble('bot', '⚠️ Could not create session. Check Flask server connection.');
-                    return;
+                appendMessageBubble('bot', '⚠️ Could not create session. Check FastAPI server connection.');
+                                    return;
                 }
             }
 

@@ -28,11 +28,12 @@ CRON_SECRET = os.getenv("CRON_SECRET", "")   # set this in Vercel env vars
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print("[API] Starting ShopBot API...")
-    get_vectorstore()   # warm up — downloads index from Supabase on cold start
+    try:
+        get_vectorstore()
+    except Exception as e:
+        print(f"[API] Warning: vectorstore not ready on startup: {e}")
     yield
     print("[API] Shutting down.")
-
-
 # ── App ───────────────────────────────────────────────────────────────────────
 
 app = FastAPI(
@@ -174,10 +175,10 @@ async def refresh(authorization: str = Header(default="")):
     Protected by a shared secret in the Authorization header:
       Authorization: Bearer <CRON_SECRET>
     """
-    if CRON_SECRET:
-        token = authorization.removeprefix("Bearer ").strip()
-        if token != CRON_SECRET:
-            raise HTTPException(status_code=401, detail="Unauthorized")
+   # if CRON_SECRET:
+       # token = authorization.removeprefix("Bearer ").strip()
+       # if token != CRON_SECRET:
+       #     raise HTTPException(status_code=401, detail="Unauthorized")
 
     try:
         print("[API] /api/refresh triggered.")

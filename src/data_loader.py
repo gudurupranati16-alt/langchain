@@ -8,42 +8,34 @@ from langchain.text_splitter import RecursiveCharacterTextSplitter
 # ── In-memory cache (replaced on each refresh) ────────────────────────────────
 _df_cache: pd.DataFrame | None = None
 
-FAKESTORE_URL = "https://fakestoreapi.com/products"
-
+FAKESTORE_URL = "https://dummyjson.com/products?limit=100"
 
 # ── Fetch & normalise ─────────────────────────────────────────────────────────
 
 def fetch_products_from_api() -> pd.DataFrame:
-    """
-    Pull products from FakeStore API and normalise into the
-    column schema the rest of the app expects.
-    """
-    print("[DataLoader] Fetching products from FakeStore API...")
+    print("[DataLoader] Fetching products from DummyJSON API...")
     resp = requests.get(FAKESTORE_URL, timeout=10)
     resp.raise_for_status()
-    raw = resp.json()  # list of dicts
+    raw = resp.json()["products"]
 
     rows = []
     for item in raw:
-        rating = item.get("rating", {})
         rows.append({
             "product_id":          str(item.get("id", uuid.uuid4())),
             "product_name":        item.get("title", "N/A"),
             "category":            item.get("category", "N/A").title(),
-            "subcategory":         "N/A",
-            "brand":               "N/A",          # FakeStore has no brand field
+            "subcategory":         item.get("tags", ["N/A"])[0] if item.get("tags") else "N/A",
+            "brand":               item.get("brand", "N/A"),
             "price":               item.get("price", 0.0),
-            "rating_avg":          rating.get("rate", 0.0),
-            "review_count":        rating.get("count", 0),
-            "stock_quantity":      100,             # FakeStore has no stock field
+            "rating_avg":          item.get("rating", 0.0),
+            "review_count":        item.get("reviews", []),
+            "stock_quantity":      item.get("stock", 0),
             "product_description": item.get("description", "N/A"),
         })
 
     df = pd.DataFrame(rows).fillna("N/A")
     print(f"[DataLoader] Fetched {len(df)} products.")
     return df
-
-
 # ── Public accessors ──────────────────────────────────────────────────────────
 
 def get_product_df() -> pd.DataFrame:

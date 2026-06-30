@@ -109,14 +109,14 @@ def build_vectorstore(force_rebuild: bool = False) -> FAISS:
 
     return _vectorstore
 
-
-def get_vectorstore() -> FAISS:
-    """Return the in-memory vectorstore, building it if needed."""
+def get_vectorstore() -> FAISS | None:
     global _vectorstore
     if _vectorstore is None:
-        build_vectorstore()
+        try:
+            build_vectorstore()
+        except Exception as e:
+            print(f"[VectorStore] Warning: could not load index on startup: {e}")
     return _vectorstore
-
 
 def rebuild_vectorstore() -> FAISS:
     """Force a fresh build — called by /api/refresh."""
