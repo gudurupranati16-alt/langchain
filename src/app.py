@@ -175,10 +175,10 @@ async def refresh(authorization: str = Header(default="")):
     Protected by a shared secret in the Authorization header:
       Authorization: Bearer <CRON_SECRET>
     """
-   # if CRON_SECRET:
-       # token = authorization.removeprefix("Bearer ").strip()
-       # if token != CRON_SECRET:
-       #     raise HTTPException(status_code=401, detail="Unauthorized")
+    if CRON_SECRET:
+        token = authorization.removeprefix("Bearer ").strip()
+        if token != CRON_SECRET:
+            raise HTTPException(status_code=401, detail="Unauthorized")
 
     try:
         print("[API] /api/refresh triggered.")

@@ -1,8 +1,9 @@
 import os
 import pickle
+import zlib
 import requests
 from langchain_community.vectorstores import FAISS
-from langchain_openai import OpenAIEmbeddings
+from langchain_cohere import CohereEmbeddings
 from data_loader import load_product_documents, split_documents
 
 # ── Config ────────────────────────────────────────────────────────────────────
@@ -18,15 +19,15 @@ _embeddings  = None
 _vectorstore = None
 
 
-def get_embeddings() -> OpenAIEmbeddings:
+def get_embeddings() -> CohereEmbeddings:
     global _embeddings
     if _embeddings is None:
-        print("[VectorStore] Loading OpenAI embeddings...")
-        _embeddings = OpenAIEmbeddings(
-            model="text-embedding-3-small",
-            api_key=os.getenv("OPENAI_API_KEY"),
+        print("[VectorStore] Loading Cohere embeddings...")
+        _embeddings = CohereEmbeddings(
+            model="embed-english-v3.0",
+            cohere_api_key=os.getenv("COHERE_API_KEY"),
         )
-        print("[VectorStore] OpenAI embeddings ready.")
+        print("[VectorStore] Cohere embeddings ready.")
     return _embeddings
 
 
@@ -40,12 +41,11 @@ def _supabase_headers() -> dict:
 
 
 def _upload_index(data: bytes):
-    """Upload serialised FAISS index bytes to Supabase Storage."""
     url = f"{SUPABASE_URL}/storage/v1/object/{BUCKET_NAME}/{INDEX_OBJECT}"
     headers = {
         **_supabase_headers(),
         "Content-Type": "application/octet-stream",
-        "x-upsert":     "true",   # overwrite if exists
+        "x-upsert":     "true",
     }
     resp = requests.post(url, headers=headers, data=data, timeout=60)
     resp.raise_for_status()
@@ -53,7 +53,6 @@ def _upload_index(data: bytes):
 
 
 def _download_index() -> bytes | None:
-    """Download FAISS index bytes from Supabase Storage. Returns None if not found."""
     url = f"{SUPABASE_URL}/storage/v1/object/{BUCKET_NAME}/{INDEX_OBJECT}"
     resp = requests.get(url, headers=_supabase_headers(), timeout=60)
     if resp.status_code == 404:
@@ -65,23 +64,40 @@ def _download_index() -> bytes | None:
 
 
 def _serialise(vs: FAISS) -> bytes:
-    """Pickle FAISS vectorstore to bytes."""
-    return pickle.dumps(vs)
+    """Save FAISS index to a temp dir, zip it, return bytes."""
+    import tempfile, shutil
+    tmp = tempfile.mkdtemp()
+    try:
+        vs.save_local(tmp)
+        zip_path = shutil.make_archive(tmp + "_archive", "zip", tmp)
+        with open(zip_path, "rb") as f:
+            data = f.read()
+        compressed = zlib.compress(data, level=6)
+        print(f"[VectorStore] Serialised ({len(compressed)} bytes compressed).")
+        return compressed
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
-def _deserialise(data: bytes) -> FAISS:
-    """Unpickle FAISS vectorstore from bytes."""
-    return pickle.loads(data)   # noqa: S301 — our own serialised data
+def _deserialise(data: bytes, embeddings) -> FAISS:
+    """Decompress, unzip, load FAISS index from bytes."""
+    import tempfile, shutil, zipfile
+    tmp = tempfile.mkdtemp()
+    try:
+        zip_path = tmp + "_archive.zip"
+        with open(zip_path, "wb") as f:
+            f.write(zlib.decompress(data))
+        with zipfile.ZipFile(zip_path, "r") as z:
+            z.extractall(tmp)
+        vs = FAISS.load_local(tmp, embeddings, allow_dangerous_deserialization=True)
+        return vs
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 # ── Public API ────────────────────────────────────────────────────────────────
 
 def build_vectorstore(force_rebuild: bool = False) -> FAISS:
-    """
-    Load FAISS index from Supabase Storage if available,
-    otherwise build fresh from FakeStore API data and upload.
-    force_rebuild=True always rebuilds and re-uploads.
-    """
     global _vectorstore
     embeddings = get_embeddings()
 
@@ -89,37 +105,35 @@ def build_vectorstore(force_rebuild: bool = False) -> FAISS:
         raw = _download_index()
         if raw:
             try:
-                _vectorstore = _deserialise(raw)
+                _vectorstore = _deserialise(raw, embeddings)
                 print("[VectorStore] Index loaded from Supabase.")
                 return _vectorstore
             except Exception as e:
                 print(f"[VectorStore] Failed to deserialise index: {e}. Rebuilding...")
 
-    # Build fresh
     print("[VectorStore] Building new FAISS index from API data...")
     docs   = load_product_documents()
     chunks = split_documents(docs)
     _vectorstore = FAISS.from_documents(chunks, embeddings)
 
-    # Persist to Supabase
     try:
-        _upload_index(_serialise(_vectorstore))
+        data = _serialise(_vectorstore)
+        _upload_index(data)
     except Exception as e:
-        print(f"[VectorStore] Warning: could not upload index to Supabase: {e}")
+        print(f"[VectorStore] Upload failed: {e}")
+        raise
 
     return _vectorstore
 
-def get_vectorstore() -> FAISS | None:
+
+def get_vectorstore() -> FAISS:
     global _vectorstore
     if _vectorstore is None:
-        try:
-            build_vectorstore()
-        except Exception as e:
-            print(f"[VectorStore] Warning: could not load index on startup: {e}")
+        build_vectorstore()
     return _vectorstore
 
+
 def rebuild_vectorstore() -> FAISS:
-    """Force a fresh build — called by /api/refresh."""
     return build_vectorstore(force_rebuild=True)
 
 

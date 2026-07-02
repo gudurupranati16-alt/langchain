@@ -1,45 +1,115 @@
 import os
 import uuid
+import base64
 import requests
 import pandas as pd
 from langchain.schema import Document
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 
-# ── In-memory cache (replaced on each refresh) ────────────────────────────────
+# ── In-memory cache ───────────────────────────────────────────────────────────
 _df_cache: pd.DataFrame | None = None
 
-FAKESTORE_URL = "https://dummyjson.com/products?limit=100"
+# ── eBay API Config ───────────────────────────────────────────────────────────
+EBAY_CLIENT_ID     = os.getenv("EBAY_CLIENT_ID")
+EBAY_CLIENT_SECRET = os.getenv("EBAY_CLIENT_SECRET")
+EBAY_TOKEN_URL     = "https://api.ebay.com/identity/v1/oauth2/token"
+EBAY_BROWSE_URL    = "https://api.ebay.com/buy/browse/v1/item_summary/search"
 
-# ── Fetch & normalise ─────────────────────────────────────────────────────────
+# Categories to fetch (eBay category IDs)
+EBAY_SEARCHES = [
+    "laptop", "smartphone", "running shoes", "headphones", "watch",
+    "backpack", "camera", "gaming console", "sunglasses", "perfume",
+    "tablet", "keyboard", "mouse", "monitor", "printer",
+    "earbuds", "smartwatch", "jacket", "sneakers", "handbag",
+    "yoga mat", "dumbbells", "bicycle", "coffee maker", "air purifier",
+]
+
+def _get_ebay_token() -> str:
+    """Get eBay OAuth application token."""
+    credentials = base64.b64encode(
+        f"{EBAY_CLIENT_ID}:{EBAY_CLIENT_SECRET}".encode()
+    ).decode()
+    
+    resp = requests.post(
+        EBAY_TOKEN_URL,
+        headers={
+            "Authorization": f"Basic {credentials}",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        data="grant_type=client_credentials&scope=https://api.ebay.com/oauth/api_scope",
+        timeout=10,
+    )
+    resp.raise_for_status()
+    return resp.json()["access_token"]
+
 
 def fetch_products_from_api() -> pd.DataFrame:
-    print("[DataLoader] Fetching products from DummyJSON API...")
-    resp = requests.get(FAKESTORE_URL, timeout=10)
-    resp.raise_for_status()
-    raw = resp.json()["products"]
-
+    """Fetch products from eBay Browse API across multiple search terms."""
+    print("[DataLoader] Fetching products from eBay API...")
+    
+    token = _get_ebay_token()
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "X-EBAY-C-MARKETPLACE-ID": "EBAY_US",
+        "Content-Type": "application/json",
+    }
+    
     rows = []
-    for item in raw:
-        rows.append({
-            "product_id":          str(item.get("id", uuid.uuid4())),
-            "product_name":        item.get("title", "N/A"),
-            "category":            item.get("category", "N/A").title(),
-            "subcategory":         item.get("tags", ["N/A"])[0] if item.get("tags") else "N/A",
-            "brand":               item.get("brand", "N/A"),
-            "price":               item.get("price", 0.0),
-            "rating_avg":          item.get("rating", 0.0),
-            "review_count":        item.get("reviews", []),
-            "stock_quantity":      item.get("stock", 0),
-            "product_description": item.get("description", "N/A"),
-        })
-
+    seen_ids = set()
+    
+    for search_term in EBAY_SEARCHES:
+        try:
+            resp = requests.get(
+                EBAY_BROWSE_URL,
+                headers=headers,
+                params={
+                    "q": search_term,
+                    "limit": 20,
+                    "filter": "buyingOptions:{FIXED_PRICE}",
+                },
+                timeout=10,
+            )
+            resp.raise_for_status()
+            items = resp.json().get("itemSummaries", [])
+            
+            for item in items:
+                item_id = item.get("itemId", "")
+                if item_id in seen_ids:
+                    continue
+                seen_ids.add(item_id)
+                
+                price = item.get("price", {}).get("value", "0")
+                image = item.get("image", {}).get("imageUrl", "")
+                condition = item.get("condition", "N/A")
+                seller = item.get("seller", {}).get("username", "N/A")
+                rating = item.get("feedbackScore", 0)
+                category = item.get("categories", [{}])[0].get("categoryName", search_term.title())
+                
+                rows.append({
+                    "product_id":          str(item_id),
+                    "product_name":        item.get("title", "N/A"),
+                    "category":            category,
+                    "subcategory":         search_term.title(),
+                    "brand":               seller,
+                    "price":               float(price),
+                    "rating_avg":          min(5.0, round(float(rating) / 20, 1)) if rating else 0.0,
+                    "review_count":        0,
+                    "stock_quantity":      99,
+                    "product_description": f"{condition} condition. {item.get('title', '')}. Available on eBay.",
+                    "image_url":           image,
+                })
+        except Exception as e:
+            print(f"[DataLoader] Warning: failed to fetch '{search_term}': {e}")
+            continue
+    
     df = pd.DataFrame(rows).fillna("N/A")
-    print(f"[DataLoader] Fetched {len(df)} products.")
+    print(f"[DataLoader] Fetched {len(df)} products from eBay.")
     return df
+
+
 # ── Public accessors ──────────────────────────────────────────────────────────
 
 def get_product_df() -> pd.DataFrame:
-    """Return cached DataFrame, fetching from API if not yet loaded."""
     global _df_cache
     if _df_cache is None:
         _df_cache = fetch_products_from_api()
@@ -47,14 +117,12 @@ def get_product_df() -> pd.DataFrame:
 
 
 def refresh_product_df() -> pd.DataFrame:
-    """Force a fresh fetch from the API, replacing the cache."""
     global _df_cache
     _df_cache = fetch_products_from_api()
     return _df_cache
 
 
 def invalidate_cache():
-    """Clear the in-memory cache (call before rebuilding vectorstore)."""
     global _df_cache
     _df_cache = None
 
@@ -69,7 +137,7 @@ def load_product_documents() -> list[Document]:
 Product Name: {row.get('product_name', 'N/A')}
 Category: {row.get('category', 'N/A')}
 Subcategory: {row.get('subcategory', 'N/A')}
-Brand: {row.get('brand', 'N/A')}
+Brand/Seller: {row.get('brand', 'N/A')}
 Price: ${row.get('price', 'N/A')}
 Rating: {row.get('rating_avg', 'N/A')} / 5
 Reviews: {row.get('review_count', 'N/A')}
